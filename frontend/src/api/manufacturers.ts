@@ -1,7 +1,6 @@
 import type { ManufacturerDto, ManufacturerRequest } from '@/types/api'
 import { request } from './http'
 
-// Request fields the form renders; used to place API validation errors next to inputs.
 export const manufacturerFields = [
   'name',
   'country',

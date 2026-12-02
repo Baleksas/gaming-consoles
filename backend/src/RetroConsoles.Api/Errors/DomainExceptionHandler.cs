@@ -4,8 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace RetroConsoles.Api.Errors;
 
-// Maps domain exceptions to ProblemDetails. Anything else falls through to the default
-// handler, which returns a generic 500 ProblemDetails without exception details.
+// Maps domain exceptions; unhandled exceptions become generic 500 ProblemDetails.
 public class DomainExceptionHandler(
     IProblemDetailsService problemDetailsService,
     IOptions<JsonOptions> jsonOptions) : IExceptionHandler
@@ -27,8 +26,7 @@ public class DomainExceptionHandler(
                 Title = "The request conflicts with existing data.",
                 Detail = exception.Message,
             },
-            // Same shape and key naming as [ApiController] model validation errors,
-            // so clients handle one format.
+            // Match automatic validation errors.
             DomainValidationException validation => new ValidationProblemDetails(
                 new Dictionary<string, string[]> { [JsonName(validation.Field)] = [validation.Message] })
             {
@@ -51,7 +49,7 @@ public class DomainExceptionHandler(
         });
     }
 
-    // Services name fields with nameof (C# names); clients see the JSON names.
+    // Convert service field names to the JSON naming convention.
     private string JsonName(string propertyName) =>
         jsonOptions.Value.JsonSerializerOptions.PropertyNamingPolicy?.ConvertName(propertyName) ?? propertyName;
 }

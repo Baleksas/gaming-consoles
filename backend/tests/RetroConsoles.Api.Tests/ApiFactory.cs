@@ -4,11 +4,9 @@ using Testcontainers.MsSql;
 
 namespace RetroConsoles.Api.Tests;
 
-// Runs the real API against a throwaway SQL Server container, so constraints, collation and
-// error codes behave exactly as in development. The API applies migrations on startup.
+// Uses SQL Server so tests exercise the real constraints and error codes.
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    // Same image as docker-compose.yml.
     private readonly MsSqlContainer _database =
         new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
 
@@ -27,8 +25,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 }
 
-// One container for the whole test run. Tests stay independent by creating their own,
-// uniquely named data and asserting only on it.
+// Share one container; tests use unique records rather than seed data.
 [CollectionDefinition(Name)]
 public class ApiCollection : ICollectionFixture<ApiFactory>
 {

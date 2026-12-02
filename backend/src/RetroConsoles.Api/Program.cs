@@ -13,7 +13,6 @@ builder.Services.AddControllers(options =>
     options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
 builder.Services.AddOpenApi();
 
-// One error contract: every error response is RFC 9457 ProblemDetails.
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
@@ -34,8 +33,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 
-    // Apply migrations on startup so the app runs with one command locally.
-    // Development only: production schema changes should be an explicit deploy step.
+    // Apply migrations locally; production schema changes remain an explicit deploy step.
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }

@@ -4,8 +4,7 @@ import { RouterLink } from 'vue-router'
 import FormField from './FormField.vue'
 import type { ManufacturerRequest } from '@/types/api'
 
-// Shape limits mirror the API (Manufacturer.*MaxLength, YearLimits) for instant browser
-// feedback only. Business rules (no future year, unique name) are left to the API.
+// Mirror API shape limits for native browser validation; business rules stay server-side.
 const TEXT_MAX_LENGTH = 100
 const YEAR_MIN = 1850
 const YEAR_MAX = 2100
@@ -21,7 +20,7 @@ const emit = defineEmits<{ submit: [values: ManufacturerRequest] }>()
 
 const values = reactive<ManufacturerRequest>({ ...props.initialValues })
 
-// v-model.number leaves an emptied input as ''; send null so the API reports "required".
+// Send null for cleared number fields so the API reports them as required.
 function toNumberOrNull(value: number | string | null): number | null {
   return value === '' || value === null ? null : Number(value)
 }

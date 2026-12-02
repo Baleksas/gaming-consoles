@@ -52,8 +52,6 @@ public class ConsoleService(AppDbContext db)
         await db.SaveChangesAsync(ct);
     }
 
-    // Normalises the request, checks business rules against the (possibly new) manufacturer,
-    // and copies it onto the entity. Shape rules were already enforced by DataAnnotations.
     private async Task ApplyAsync(Console console, ConsoleRequest request, CancellationToken ct)
     {
         var name = request.Name.Trim();
@@ -80,7 +78,7 @@ public class ConsoleService(AppDbContext db)
                 $"Release year cannot be before the manufacturer was founded ({foundedYear}).");
         }
 
-        // The DB collation is case-insensitive, so this matches the unique index's behaviour.
+        // Match the database's case-insensitive unique index.
         var nameTaken = await db.Consoles.AnyAsync(
             c => c.ManufacturerId == manufacturerId && c.Name == name && c.Id != console.Id, ct);
         if (nameTaken)
@@ -94,7 +92,6 @@ public class ConsoleService(AppDbContext db)
         console.UnitsSold = request.UnitsSold!.Value;
     }
 
-    // The unique index is the last line of defence against a concurrent insert of the same name.
     private async Task SaveAsync(string name, CancellationToken ct)
     {
         try
@@ -104,6 +101,10 @@ public class ConsoleService(AppDbContext db)
         catch (DbUpdateException ex) when (ex.IsUniqueConstraintViolation())
         {
             throw DuplicateName(name);
+        }
+        catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
+        {
+            throw new ConflictException("The manufacturer was deleted while the console was being saved.");
         }
     }
 

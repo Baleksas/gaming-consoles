@@ -1,4 +1,3 @@
-// RFC 9457 problem details, as returned by the API for every error response.
 export interface ProblemDetails {
   type?: string
   title?: string
@@ -25,8 +24,7 @@ interface RequestOptions {
   body?: unknown
 }
 
-// Paths are relative to /api, which the Vite dev server proxies to the backend.
-// Resolves to undefined for 204 No Content.
+// Paths use the Vite /api proxy; 204 responses resolve to undefined.
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
@@ -57,14 +55,11 @@ async function readProblem(response: Response): Promise<ProblemDetails | null> {
 }
 
 export interface FormErrors {
-  // Messages per form field, keyed by the same names the API uses.
   fields: Record<string, string[]>
-  // Anything that can't be shown next to a field: conflicts, not found, network errors.
   general: string | null
 }
 
-// Splits an error from a form submission into field messages and one general message.
-// Field errors for names the form doesn't render go to `general`, so nothing is hidden.
+// Separate field validation messages from errors that need a form-level message.
 export function toFormErrors(error: unknown, fieldNames: readonly string[]): FormErrors {
   if (!(error instanceof ApiError)) {
     return { fields: {}, general: 'Could not reach the server. Please try again.' }

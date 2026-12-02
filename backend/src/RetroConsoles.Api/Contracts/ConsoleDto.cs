@@ -10,7 +10,7 @@ public record ConsoleDto(
     int ReleaseYear,
     long UnitsSold)
 {
-    // Translated to SQL, so the manufacturer name comes from a join rather than a second query.
+    // Keep this as an expression so EF can translate the projection to SQL.
     public static readonly Expression<Func<Domain.Console, ConsoleDto>> Projection = console => new ConsoleDto(
         console.Id,
         console.Name,

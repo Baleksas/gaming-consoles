@@ -29,7 +29,6 @@ async function remove(manufacturer: ManufacturerDto) {
     await deleteManufacturer(manufacturer.id)
     manufacturers.value = manufacturers.value.filter((m) => m.id !== manufacturer.id)
   } catch (e) {
-    // e.g. 409 when the manufacturer still has consoles: the API message says why.
     actionError.value = `Could not delete ${manufacturer.name}: ${e instanceof Error ? e.message : 'Unexpected error'}`
   } finally {
     deletingId.value = null

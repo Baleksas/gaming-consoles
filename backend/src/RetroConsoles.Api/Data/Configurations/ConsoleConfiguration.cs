@@ -21,7 +21,7 @@ public class ConsoleConfiguration : IEntityTypeConfiguration<Console>
             .IsRequired()
             .HasMaxLength(Console.NameMaxLength);
 
-        // Deleting a manufacturer that still has consoles must fail, never cascade.
+        // Preserve consoles when their manufacturer is deleted.
         builder.HasOne(c => c.Manufacturer)
             .WithMany(m => m.Consoles)
             .HasForeignKey(c => c.ManufacturerId)

@@ -3,7 +3,6 @@ using RetroConsoles.Api.Contracts;
 
 namespace RetroConsoles.Api.Tests;
 
-// Test-side request bodies, so `with` expressions can vary one field at a time.
 public record ManufacturerBody(
     string Name,
     string Country,
@@ -14,7 +13,6 @@ public record ManufacturerBody(
 
 public record ConsoleBody(string Name, int ManufacturerId, int ReleaseYear, long UnitsSold);
 
-// Every test creates its own uniquely named data, so tests never depend on each other or on seed data.
 public static class TestData
 {
     public const string ManufacturersUrl = "/api/manufacturers";

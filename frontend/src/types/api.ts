@@ -10,7 +10,7 @@ export interface ManufacturerDto {
   longitude: number
 }
 
-// Body for POST (create) and PUT (full replace). Nulls are rejected by the API as required.
+// Nulls let the API report missing required numeric values instead of accepting defaults.
 export interface ManufacturerRequest {
   name: string
   country: string

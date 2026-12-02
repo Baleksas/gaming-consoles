@@ -11,7 +11,6 @@ import {
 import ManufacturerForm from '@/components/ManufacturerForm.vue'
 import type { ManufacturerRequest } from '@/types/api'
 
-// Handles both /manufacturers/new (no id) and /manufacturers/:id/edit.
 const props = defineProps<{ id?: number }>()
 const router = useRouter()
 
@@ -93,7 +92,7 @@ async function save(values: ManufacturerRequest) {
 
   <template v-else>
     <p v-if="errors.general" role="alert" class="error">{{ errors.general }}</p>
-    <!-- The form copies initialValues once; the key remounts it when the route id changes. -->
+    <!-- Remount so the form reinitializes when the route ID changes. -->
     <ManufacturerForm
       :key="id ?? 'new'"
       :initial-values="initialValues"

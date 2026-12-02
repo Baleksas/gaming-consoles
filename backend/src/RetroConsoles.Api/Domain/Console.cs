@@ -1,6 +1,5 @@
 namespace RetroConsoles.Api.Domain;
 
-// Named after the domain; referenced with its namespace where System.Console could clash.
 public class Console
 {
     public const int NameMaxLength = 100;

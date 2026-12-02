@@ -63,14 +63,12 @@ public class ManufacturerService(AppDbContext db)
             await db.SaveChangesAsync(ct);
         }
         // The FK (Restrict) catches a console added between the check and the delete.
-        catch (DbUpdateException ex) when (ex.IsReferenceConstraintViolation())
+        catch (DbUpdateException ex) when (ex.IsForeignKeyViolation())
         {
             throw HasConsoles(manufacturer.Name, consoleCount: null);
         }
     }
 
-    // Normalises the request, checks business rules, and copies it onto the entity.
-    // Shape rules (required, lengths, ranges) were already enforced by DataAnnotations.
     private async Task ApplyAsync(Manufacturer manufacturer, ManufacturerRequest request, CancellationToken ct)
     {
         var name = request.Name.Trim();
@@ -82,14 +80,14 @@ public class ManufacturerService(AppDbContext db)
                 nameof(ManufacturerRequest.FoundedYear), "Founded year cannot be in the future.");
         }
 
-        // The DB collation is case-insensitive, so this matches the unique index's behaviour.
+        // Match the database's case-insensitive unique index.
         var nameTaken = await db.Manufacturers.AnyAsync(m => m.Name == name && m.Id != manufacturer.Id, ct);
         if (nameTaken)
         {
             throw DuplicateName(name);
         }
 
-        // Consoles can't predate their manufacturer. A new manufacturer (Id 0) has none yet.
+        // New manufacturers have no consoles to validate.
         if (manufacturer.Id != 0)
         {
             var earliestConsole = await db.Consoles
@@ -114,7 +112,6 @@ public class ManufacturerService(AppDbContext db)
         manufacturer.Longitude = request.Longitude!.Value;
     }
 
-    // The unique index is the last line of defence against a concurrent insert of the same name.
     private async Task SaveAsync(string name, CancellationToken ct)
     {
         try

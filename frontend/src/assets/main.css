@@ -55,7 +55,6 @@ td {
   justify-content: flex-end;
 }
 
-/* Buttons and links styled as buttons */
 button,
 .button {
   font: inherit;
@@ -85,7 +84,6 @@ button.link.danger {
   color: var(--danger);
 }
 
-/* Forms */
 .form {
   display: grid;
   gap: 1rem;

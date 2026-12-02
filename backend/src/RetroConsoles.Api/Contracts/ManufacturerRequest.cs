@@ -3,8 +3,7 @@ using RetroConsoles.Api.Domain;
 
 namespace RetroConsoles.Api.Contracts;
 
-// Used for both POST (create) and PUT (full replace).
-// Value types are nullable so that a missing field fails [Required] instead of defaulting to 0.
+// Nullable value types make missing required fields fail validation instead of defaulting to 0.
 public class ManufacturerRequest
 {
     [Required]

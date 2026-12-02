@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// Label + input slot + server-side error messages for one form field.
 defineProps<{
   id: string
   label: string

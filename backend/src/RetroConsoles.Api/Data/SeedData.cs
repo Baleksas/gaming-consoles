@@ -2,7 +2,6 @@ using RetroConsoles.Api.Domain;
 
 namespace RetroConsoles.Api.Data;
 
-// Applied through HasData, so it lives in migrations with fixed IDs.
 // Coordinates are approximate headquarters locations.
 public static class SeedData
 {
@@ -30,7 +29,7 @@ public static class SeedData
         },
     ];
 
-    // Release year = first release in any region. Units sold are rounded published figures.
+    // Release year is the first regional release; sales are rounded published figures.
     public static readonly Domain.Console[] Consoles =
     [
         new() { Id = 1, ManufacturerId = 1, Name = "NES", ReleaseYear = 1983, UnitsSold = 61_910_000 },
