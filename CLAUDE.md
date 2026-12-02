@@ -1,0 +1,107 @@
+# Retro Consoles: take-home exercise
+
+A small full-stack app for managing retro gaming Consoles and Manufacturers, with a map
+of manufacturer HQs. Timebox: ~4-5 hours. Priorities: sound decisions, clean and
+pragmatic code, and a repo someone can run in minutes. Not polish or completeness.
+
+## Stack (required by the brief)
+
+- Frontend: Vue 3 (`<script setup>`, TypeScript, Vite, Vue Router)
+- Backend: .NET 10 (LTS) Web API with controllers, EF Core code-first migrations
+- Database: SQL Server, run locally via docker-compose
+- Map: Leaflet 1.9 with OpenStreetMap tiles, used directly (no Vue wrapper)
+
+## Decisions and rationale
+
+- **Deleting a manufacturer that still has consoles is blocked** (FK Restrict, API returns
+  409 ProblemDetails). Silent cascades destroy data; the user should resolve the
+  dependency explicitly.
+- **Domain rules**: console name unique per manufacturer; units sold >= 0; release year
+  >= manufacturer's founded year.
+  - Unique name and units sold are enforced in the DB (unique index on
+    `(ManufacturerId, Name)`, CHECK constraint) as a last line of defence, and in the
+    service layer for clear error messages. A unique-index violation that slips past the
+    service check (race) is caught and mapped to 409.
+  - Release year >= founded year is enforced **in the service layer only**. A SQL Server
+    CHECK constraint cannot reference another table; a trigger or UDF-based CHECK would
+    be fragile and hard to test. The service checks it on console create/update and when
+    a manufacturer's founded year is edited.
+- **DTOs for every request and response.** Entities are never exposed, so the schema can
+  evolve without breaking the API contract.
+- **Server-side search and sort** via query params; the sort column is checked against a
+  whitelist (unknown column returns 400). Scales better than client-side filtering and
+  avoids unsafe dynamic sorting.
+- **Dedicated map endpoint and DTO** with console counts computed in one grouped query
+  (no N+1). Map data comes from the API, never hardcoded in the UI.
+- **Status codes**: 201 + Location on create, 204 on update/delete, 400 validation,
+  404 not found, 409 conflict; one global ProblemDetails error handler.
+- **Seed data**: a handful of real consoles and manufacturers (NES, SNES, Mega Drive,
+  Atari 2600, PlayStation, Dreamcast) so the app is usable immediately.
+- **Map: Leaflet used directly, OSM tiles.** No API keys or billing for the reviewer;
+  a single ~30-line component (`onMounted`/`onUnmounted`) avoids depending on a Vue
+  wrapper with uncertain maintenance. Pin Leaflet 1.9.x. Import marker icon assets
+  explicitly (default icon paths break under Vite). Show OSM attribution.
+- **Controllers, not minimal APIs.** `[ApiController]` gives automatic 400
+  ValidationProblemDetails from DataAnnotations and `CreatedAtAction`; the most boring,
+  widely recognised option for reviewers.
+
+### Entity configuration and validation
+
+Applies to both Manufacturer and Console.
+
+1. **EF Core configuration: Fluent API only.** One `IEntityTypeConfiguration<T>` class per
+   entity, applied via `modelBuilder.ApplyConfigurationsFromAssembly(...)`. Required
+   properties, max lengths, column types, relationships, FKs, indexes, delete behaviour
+   and CHECK constraints are configured there. No mapping attributes on domain entities.
+   Keeps persistence concerns out of the domain model and in one place per entity.
+2. **Request validation: DataAnnotations on DTOs** (`[Required]`, `[StringLength]`,
+   `[Range]`), relying on `[ApiController]` automatic 400 responses. DTOs carry input
+   rules, not EF mapping. Max lengths are shared constants on the entity (e.g.
+   `Manufacturer.NameMaxLength`) referenced by both the EF configuration and the DTO
+   attributes, so the two cannot drift.
+3. **Business validation: service layer.** Cross-entity and domain rules live here:
+   - console release year cannot precede the manufacturer's founded year (400);
+   - manufacturer cannot be deleted while consoles reference it (409);
+   - editing a manufacturer's founded year must not invalidate existing consoles (409:
+     the request is valid on its own but conflicts with existing data, consistent with
+     the blocked delete);
+   - manufacturer must exist when creating or updating a console (400 with a field
+     error; 404 is reserved for the resource in the URL).
+   Errors are raised as typed exceptions and mapped to ProblemDetails by the global
+   handler.
+4. **Database integrity where practical**: unique indexes, FKs and CHECK constraints, so
+   persisted data does not rely on API validation alone. Some rules (units sold >= 0,
+   coordinate ranges) therefore exist both as a DTO `[Range]` and a DB CHECK; that is
+   deliberate defence in depth, not accidental duplication.
+
+### Testing
+
+Integration tests through HTTP with `WebApplicationFactory` and Testcontainers SQL
+Server. EF InMemory enforces no constraints and SQLite raises different error codes, so
+only a real SQL Server exercises the unique-index → 409 mapping. Docker is already a
+prerequisite. Scope: a handful of tests on the domain rules and error contract.
+
+## Out of scope (deliberate; listed as "next steps" in the README)
+
+Authentication, pagination, optimistic concurrency (RowVersion), CI/CD, full-stack
+containerisation, i18n, geocoding (HQ coordinates are entered manually).
+
+## Working agreements for AI assistance
+
+- Work in small vertical slices and stop after each for my review; I commit each slice.
+- Don't change the decisions above without flagging it and explaining why.
+- For open decisions, present 2-3 options with trade-offs and a recommendation. Don't
+  choose for me.
+- Prefer boring, idiomatic code over clever abstractions. No speculative features.
+- Briefly explain non-obvious trade-offs when you make them.
+- Anything AI-generated is reviewed by me before commit. Notable corrections are logged
+  in `AI_LOG.md` for the README.
+
+## Definition of done (per slice)
+
+Builds cleanly, behaves as described, validation and error paths handled, relevant tests
+pass, and the change is committed with a meaningful message.
+
+## Commands
+
+To be added in the first slice, once the scaffold exists and the commands are verified.
