@@ -70,8 +70,10 @@ Applies to both Manufacturer and Console.
    Errors are raised as typed exceptions (`NotFoundException`, `ConflictException`,
    `DomainValidationException`) and mapped to ProblemDetails by `DomainExceptionHandler`.
    Service-level 400s use the same field-keyed `ValidationProblemDetails` shape as
-   DataAnnotations errors (PascalCase property names as keys), so clients handle one
-   format. Don't add `[Produces("application/json")]`: it turns automatic 400s into
+   DataAnnotations errors, so clients handle one format. Keys are the camelCase JSON
+   property names (`SystemTextJsonValidationMetadataProvider`; the handler converts
+   `nameof(...)` with the configured naming policy), so the UI maps them to inputs
+   directly. Don't add `[Produces("application/json")]`: it turns automatic 400s into
    `application/json` instead of `application/problem+json`.
    - Text inputs are trimmed in the service before uniqueness checks and saving;
      whitespace-only values fail `[Required]`.
@@ -83,6 +85,24 @@ Applies to both Manufacturer and Console.
    persisted data does not rely on API validation alone. Some rules (units sold >= 0,
    coordinate ranges) therefore exist both as a DTO `[Range]` and a DB CHECK; that is
    deliberate defence in depth, not accidental duplication.
+
+### Frontend conventions
+
+- Pages own API calls and loading/error state; form components are presentational
+  (`initialValues` + `fieldErrors` props, `submit` event). One page and one form serve
+  both create and edit.
+- Pages that load data from a route param `watch` the param with `{ immediate: true }`
+  (and ignore stale responses via `onCleanup`), not `onMounted`: Vue Router reuses the
+  component when only the param changes. Forms that copy `initialValues` once get
+  `:key` set to the id so they remount. Don't key `<RouterView>` on the full path
+  instead: slice 6 syncs search/sort to the query string and would remount the list.
+- `toFormErrors` in `api/http.ts` splits API errors into per-field messages and one
+  general message (conflicts, not found, network errors, unknown fields).
+- Browser validation uses HTML attributes only (`required`, `maxlength`, `min`, `max`)
+  mirroring the API's static limits. Business rules (future year, uniqueness) are not
+  duplicated in TypeScript; the API's field errors are shown under the inputs.
+- Tests: unit tests for logic, plus a component test per form (emitted payload, server
+  errors shown).
 
 ### Testing
 

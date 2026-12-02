@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, request } from '../http'
+import { ApiError, request, toFormErrors } from '../http'
 
 function mockFetch(response: Response) {
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(response)
@@ -39,6 +39,17 @@ describe('request', () => {
     })
   })
 
+  it('sends a JSON body and resolves to undefined on 204 No Content', async () => {
+    const fetchMock = mockFetch(new Response(null, { status: 204 }))
+
+    const result = await request('/manufacturers/1', { method: 'PUT', body: { name: 'Sega' } })
+
+    expect(result).toBeUndefined()
+    const [, init] = fetchMock.mock.calls[0]!
+    expect(init).toMatchObject({ method: 'PUT', body: '{"name":"Sega"}' })
+    expect(init?.headers).toMatchObject({ 'Content-Type': 'application/json' })
+  })
+
   it('falls back to a generic message when the error body is not JSON', async () => {
     mockFetch(new Response('Bad Gateway', { status: 502 }))
 
@@ -48,6 +59,52 @@ describe('request', () => {
       status: 502,
       problem: null,
       message: 'Request failed with status 502',
+    })
+  })
+})
+
+describe('toFormErrors', () => {
+  const fields = ['name', 'foundedYear'] as const
+
+  it('puts validation errors for rendered fields next to those fields', () => {
+    const error = new ApiError(400, {
+      title: 'One or more validation errors occurred.',
+      errors: { name: ['The Name field is required.'], foundedYear: ['Cannot be in the future.'] },
+    })
+
+    expect(toFormErrors(error, fields)).toEqual({
+      fields: { name: ['The Name field is required.'], foundedYear: ['Cannot be in the future.'] },
+      general: null,
+    })
+  })
+
+  it('moves errors for fields the form does not render into the general message', () => {
+    const error = new ApiError(400, {
+      errors: { name: ['Too long.'], $: ['Malformed JSON.'] },
+    })
+
+    expect(toFormErrors(error, fields)).toEqual({
+      fields: { name: ['Too long.'] },
+      general: 'Malformed JSON.',
+    })
+  })
+
+  it('uses the problem detail as the general message for non-validation errors', () => {
+    const error = new ApiError(409, {
+      title: 'Conflict',
+      detail: "A manufacturer named 'Sega' already exists.",
+    })
+
+    expect(toFormErrors(error, fields)).toEqual({
+      fields: {},
+      general: "A manufacturer named 'Sega' already exists.",
+    })
+  })
+
+  it('reports a network failure as a general message', () => {
+    expect(toFormErrors(new TypeError('Failed to fetch'), fields)).toEqual({
+      fields: {},
+      general: 'Could not reach the server. Please try again.',
     })
   })
 })

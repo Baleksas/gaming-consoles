@@ -2,6 +2,9 @@
   font-family: system-ui, sans-serif;
   line-height: 1.5;
   color-scheme: light dark;
+  --accent: #3b6fd8;
+  --danger: #c62828;
+  --border: #8884;
 }
 
 body {
@@ -19,11 +22,19 @@ header {
   gap: 1.5rem;
   align-items: baseline;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #8884;
+  border-bottom: 1px solid var(--border);
 }
 
 nav a.router-link-active {
   font-weight: 600;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 table {
@@ -35,9 +46,96 @@ th,
 td {
   text-align: left;
   padding: 0.4rem 0.6rem;
-  border-bottom: 1px solid #8883;
+  border-bottom: 1px solid var(--border);
 }
 
-.error {
-  color: #c62828;
+.actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+/* Buttons and links styled as buttons */
+button,
+.button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+button.link.danger {
+  color: var(--danger);
+}
+
+/* Forms */
+.form {
+  display: grid;
+  gap: 1rem;
+  max-width: 28rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field input {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+fieldset {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+.error,
+.field-error {
+  color: var(--danger);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

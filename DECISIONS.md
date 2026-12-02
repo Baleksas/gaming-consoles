@@ -41,7 +41,11 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | Map: Leaflet 1.9 used directly with OpenStreetMap tiles | `@vue-leaflet/vue-leaflet`; MapLibre GL; Mapbox / Google Maps | No API keys or billing; one small component avoids depending on a wrapper with uncertain maintenance. Mapbox/Google need keys. |
 | Vite dev proxy for `/api` | CORS on the API | Same-origin in development; no CORS configuration. |
 | Tooling: TypeScript, Vue Router, ESLint, Prettier, Vitest | No Vitest; no lint tooling | Chosen by the developer to allow unit tests of frontend logic. |
-| No Pinia, no UI component library, hand-written DTO types | Pinia; component kit; OpenAPI client generation | Not needed at this size. |
+| No Pinia, no UI component library, hand-written DTO types | Pinia; component kit; OpenAPI client generation (e.g. Orval) | Not needed at this size: about four types and a dozen functions. Orval was reconsidered in slice 3 and deferred to next steps: it would not fix error-key casing (runtime data), adds a generation step, and .NET 10's OpenAPI describes numbers as integer-or-string, which needs extra configuration. |
+| Validation error keys are camelCase JSON names, fixed in the API | Normalise keys in the frontend | The contract is consistent for any client, not just this UI. |
+| Browser validation via HTML attributes only; API is the source of truth | Server only; full TypeScript re-implementation | Instant feedback for shape errors without duplicating business rules that could drift. |
+| Hand-written CSS | Pico.css (classless) | No dependency; a plain look is enough for the brief. |
+| Frontend tests: logic unit tests + one component test per form | Logic only; none | Covers the error mapping and the form contract (payload, error display) cheaply. |
 
 ## Environment and tooling
 

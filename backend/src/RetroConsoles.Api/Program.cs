@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using RetroConsoles.Api.Data;
 using RetroConsoles.Api.Errors;
@@ -6,7 +7,10 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers(options =>
+    // Validation error keys use the JSON property names clients send (camelCase),
+    // not the C# property names.
+    options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
 builder.Services.AddOpenApi();
 
 // One error contract: every error response is RFC 9457 ProblemDetails.

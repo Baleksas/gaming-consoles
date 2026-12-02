@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace RetroConsoles.Api.Errors;
 
 // Maps domain exceptions to ProblemDetails. Anything else falls through to the default
 // handler, which returns a generic 500 ProblemDetails without exception details.
-public class DomainExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
+public class DomainExceptionHandler(
+    IProblemDetailsService problemDetailsService,
+    IOptions<JsonOptions> jsonOptions) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -24,9 +27,10 @@ public class DomainExceptionHandler(IProblemDetailsService problemDetailsService
                 Title = "The request conflicts with existing data.",
                 Detail = exception.Message,
             },
-            // Same shape as [ApiController] model validation errors, so clients handle one format.
+            // Same shape and key naming as [ApiController] model validation errors,
+            // so clients handle one format.
             DomainValidationException validation => new ValidationProblemDetails(
-                new Dictionary<string, string[]> { [validation.Field] = [validation.Message] })
+                new Dictionary<string, string[]> { [JsonName(validation.Field)] = [validation.Message] })
             {
                 Status = StatusCodes.Status400BadRequest,
             },
@@ -46,4 +50,8 @@ public class DomainExceptionHandler(IProblemDetailsService problemDetailsService
             Exception = exception,
         });
     }
+
+    // Services name fields with nameof (C# names); clients see the JSON names.
+    private string JsonName(string propertyName) =>
+        jsonOptions.Value.JsonSerializerOptions.PropertyNamingPolicy?.ConvertName(propertyName) ?? propertyName;
 }

@@ -40,9 +40,9 @@ public class ManufacturersApiTests(ApiFactory factory)
         var response = await _client.PostAsJsonAsync(Url, request);
 
         var problem = await AssertValidationProblem(response);
-        Assert.Contains("Name", problem.Errors.Keys);
-        Assert.Contains("FoundedYear", problem.Errors.Keys);
-        Assert.Contains("Latitude", problem.Errors.Keys);
+        Assert.Contains("name", problem.Errors.Keys);
+        Assert.Contains("foundedYear", problem.Errors.Keys);
+        Assert.Contains("latitude", problem.Errors.Keys);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class ManufacturersApiTests(ApiFactory factory)
         var response = await _client.PostAsJsonAsync(Url, request);
 
         var problem = await AssertValidationProblem(response);
-        Assert.Equal(["FoundedYear"], problem.Errors.Keys);
+        Assert.Equal(["foundedYear"], problem.Errors.Keys);
     }
 
     [Fact]
