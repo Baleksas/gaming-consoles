@@ -23,6 +23,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         sql => sql.EnableRetryOnFailure()));
 
 builder.Services.AddScoped<ManufacturerService>();
+builder.Services.AddScoped<ConsoleService>();
 
 var app = builder.Build();
 

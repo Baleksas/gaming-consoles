@@ -29,4 +29,15 @@ public static class SeedData
             FoundedYear = 1972, Latitude = 37.368800m, Longitude = -122.036300m,
         },
     ];
+
+    // Release year = first release in any region. Units sold are rounded published figures.
+    public static readonly Domain.Console[] Consoles =
+    [
+        new() { Id = 1, ManufacturerId = 1, Name = "NES", ReleaseYear = 1983, UnitsSold = 61_910_000 },
+        new() { Id = 2, ManufacturerId = 1, Name = "SNES", ReleaseYear = 1990, UnitsSold = 49_100_000 },
+        new() { Id = 3, ManufacturerId = 2, Name = "Mega Drive", ReleaseYear = 1988, UnitsSold = 30_750_000 },
+        new() { Id = 4, ManufacturerId = 2, Name = "Dreamcast", ReleaseYear = 1998, UnitsSold = 9_130_000 },
+        new() { Id = 5, ManufacturerId = 3, Name = "PlayStation", ReleaseYear = 1994, UnitsSold = 102_490_000 },
+        new() { Id = 6, ManufacturerId = 4, Name = "Atari 2600", ReleaseYear = 1977, UnitsSold = 30_000_000 },
+    ];
 }

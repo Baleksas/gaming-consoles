@@ -51,8 +51,22 @@ public class ManufacturerService(AppDbContext db)
         var manufacturer = await db.Manufacturers.SingleOrDefaultAsync(m => m.Id == id, ct)
             ?? throw NotFound(id);
 
+        var consoleCount = await db.Consoles.CountAsync(c => c.ManufacturerId == id, ct);
+        if (consoleCount > 0)
+        {
+            throw HasConsoles(manufacturer.Name, consoleCount);
+        }
+
         db.Manufacturers.Remove(manufacturer);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        // The FK (Restrict) catches a console added between the check and the delete.
+        catch (DbUpdateException ex) when (ex.IsReferenceConstraintViolation())
+        {
+            throw HasConsoles(manufacturer.Name, consoleCount: null);
+        }
     }
 
     // Normalises the request, checks business rules, and copies it onto the entity.
@@ -73,6 +87,23 @@ public class ManufacturerService(AppDbContext db)
         if (nameTaken)
         {
             throw DuplicateName(name);
+        }
+
+        // Consoles can't predate their manufacturer. A new manufacturer (Id 0) has none yet.
+        if (manufacturer.Id != 0)
+        {
+            var earliestConsole = await db.Consoles
+                .Where(c => c.ManufacturerId == manufacturer.Id)
+                .OrderBy(c => c.ReleaseYear)
+                .Select(c => new { c.Name, c.ReleaseYear })
+                .FirstOrDefaultAsync(ct);
+
+            if (earliestConsole is not null && foundedYear > earliestConsole.ReleaseYear)
+            {
+                throw new ConflictException(
+                    $"Founded year {foundedYear} is after the release of {earliestConsole.Name} " +
+                    $"({earliestConsole.ReleaseYear}). Change that console's release year first.");
+            }
         }
 
         manufacturer.Name = name;
@@ -100,4 +131,8 @@ public class ManufacturerService(AppDbContext db)
 
     private static ConflictException DuplicateName(string name) =>
         new($"A manufacturer named '{name}' already exists.");
+
+    private static ConflictException HasConsoles(string name, int? consoleCount) =>
+        new($"{name} still has {(consoleCount is null ? "consoles" : $"{consoleCount} console(s)")}. " +
+            "Delete or move them to another manufacturer first.");
 }

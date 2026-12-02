@@ -23,7 +23,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Slice 0 | CLAUDE.md updates recording the resolved decisions | Wrote the entity configuration and validation conventions |
 | Slice 1 | Scaffold: docker-compose, .NET API, EF model, migration, seed, Vue app, README | Reviewed and committed (`cc250c8`) |
 | Slice 2 | Manufacturer model, CRUD API, ProblemDetails handling, integration tests; interviewed the developer on open data-model, error-shape and test-isolation questions | Made each of those choices; reviewed and committed (`66a0337`) |
-| Slice 3 | Manufacturer UI (list, create/edit form, delete), error mapping, camelCase error keys in the API, frontend tests; interviewed the developer on error keys, browser validation, test scope and styling | Made each of those choices; asked about Orval; review pending |
+| Slice 3 | Manufacturer UI (list, create/edit form, delete), error mapping, camelCase error keys in the API, frontend tests; interviewed the developer on error keys, browser validation, test scope and styling | Made each of those choices; asked about Orval; fixed route-param reloading; committed (`65b617b`) |
+| Slice 4 | Console model, CRUD API, cross-entity rules (delete blocked, founded-year edit, release year vs founded year, moving consoles), seed consoles, 13 new integration tests; interviewed the developer on units sold, fields, release-year meaning and moving consoles | Made each of those choices; review pending |
 
 ## Corrections and redirections
 
@@ -33,7 +34,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Frontend tooling: ESLint + Prettier only | Developer chose to add Vitest | Adopted |
 | AI was going to pick environment defaults on its own | Developer asked to be interviewed until we agreed | Docker Desktop, Node 24, SQL Server 2022, dev credentials and Scalar were each decided by the developer |
 | Error keys: fix casing in the API or the frontend | Developer asked whether Orval would solve it | AI explained Orval cannot change runtime error keys; developer chose the API fix and deferred Orval to next steps |
-| Edit page loaded its data in `onMounted` | Developer spotted that Vue Router reuses the page component when only the route param changes (e.g. `/1/edit` → `/2/edit`), so the form kept editing the previous record. Developer replaced it with `watch(() => props.id, …, { immediate: true })` plus a cleanup guard against stale responses, and added a page test | Adopted. AI review found one remaining gap: `/2/edit` → `/new` still showed the old values, because the form copies `initialValues` once and the synchronous null-then-empty update never remounted it. Reproduced in the browser and with a failing test, then fixed by keying the form on the id |
+| Edit page loaded data in `onMounted` | Developer review found stale values when the route ID changes | Watcher, stale-response guard and keyed form added; regression-tested |
+| Console save had an FK race | Developer review found the race could return 500 | FK violations map to 409; cross-table year-rule race accepted for this scope |
 | First EF migration named with the generic `InitialCreate` | Developer flagged that migration names should describe the change | Reverted and re-generated as `AddManufacturers` (same schema and seed) before the first commit; verified that a fresh API run applies it |
 
 ## Issues the AI caught
@@ -52,6 +54,9 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 
 ## AI mistakes caught by tooling or verification
 
+- Wrote a test asserting on seed data, which the agreed testing rule forbids; caught on
+  self-review before running and removed (seed data checked manually instead).
+
 - A Vitest mock without type parameters failed oxlint; fixed.
 - The first SQL Server image pull happened with the disk almost full; the container then
   failed with "sqlservr.sfp is invalid". The image was deleted and re-pulled.
@@ -67,4 +72,5 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 |---|---|---|
 | 1 | API build (0 warnings); frontend lint, type-check, build, 3 unit tests; `GET /api/manufacturers` direct and via proxy; page rendered in browser; error state with API stopped | Reviewed and committed |
 | 2 | Build (0 warnings); 8 API integration tests pass with the dev database stopped (proves they use their own container); migration applied to the existing dev database; manual curl checks of 400 / 409 / 404 / malformed JSON; frontend type-check and tests | Reviewed and committed |
+| 4 | 21 API integration tests; `AddConsoles` applied to the dev database; manual checks on seed data: console list, delete Nintendo → 409, Sega founded 1990 → 409 naming Mega Drive, NES release 1850 → 400 `releaseYear`, unknown manufacturer → 400 `manufacturerId` | Pending review |
 | 3 | 8 API tests (camelCase keys); 12 frontend tests, lint, type-check, build; in the browser: list, create, server field error (future year), 409 general message, edit, delete with confirm, edit of unknown id | Pending review |

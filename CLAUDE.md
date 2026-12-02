@@ -27,8 +27,11 @@ The reasoning behind every rule below is in [DECISIONS.md](DECISIONS.md).
 | Manufacturer must exist when saving a console | Service | 400, field error (404 is for the URL resource) |
 | Manufacturer with consoles cannot be deleted | Service + FK `Restrict` | 409 |
 
-Unique-index violations that slip past the service check (races) are caught and mapped
-to 409. Rules in both a DTO and the DB are deliberate defence in depth; don't remove one.
+Release year means the first release in any region. Units sold is an exact count
+(`bigint`). A console may move to another manufacturer via PUT; all rules are re-checked.
+
+Unique-index and FK violations that slip past service checks are mapped to 409. Rules in
+both a DTO and the DB are deliberate defence in depth; don't remove one.
 
 ## API rules
 

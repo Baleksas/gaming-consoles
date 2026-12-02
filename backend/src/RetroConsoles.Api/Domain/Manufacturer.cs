@@ -13,4 +13,6 @@ public class Manufacturer
     public int FoundedYear { get; set; }
     public decimal Latitude { get; set; }
     public decimal Longitude { get; set; }
+
+    public List<Console> Consoles { get; set; } = [];
 }

@@ -21,6 +21,91 @@ namespace RetroConsoles.Api.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("RetroConsoles.Api.Domain.Console", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ManufacturerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ReleaseYear")
+                        .HasColumnType("int");
+
+                    b.Property<long>("UnitsSold")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ManufacturerId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Consoles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Consoles_ReleaseYear", "[ReleaseYear] BETWEEN 1850 AND 2100");
+
+                            t.HasCheckConstraint("CK_Consoles_UnitsSold", "[UnitsSold] >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ManufacturerId = 1,
+                            Name = "NES",
+                            ReleaseYear = 1983,
+                            UnitsSold = 61910000L
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ManufacturerId = 1,
+                            Name = "SNES",
+                            ReleaseYear = 1990,
+                            UnitsSold = 49100000L
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ManufacturerId = 2,
+                            Name = "Mega Drive",
+                            ReleaseYear = 1988,
+                            UnitsSold = 30750000L
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ManufacturerId = 2,
+                            Name = "Dreamcast",
+                            ReleaseYear = 1998,
+                            UnitsSold = 9130000L
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ManufacturerId = 3,
+                            Name = "PlayStation",
+                            ReleaseYear = 1994,
+                            UnitsSold = 102490000L
+                        },
+                        new
+                        {
+                            Id = 6,
+                            ManufacturerId = 4,
+                            Name = "Atari 2600",
+                            ReleaseYear = 1977,
+                            UnitsSold = 30000000L
+                        });
+                });
+
             modelBuilder.Entity("RetroConsoles.Api.Domain.Manufacturer", b =>
                 {
                     b.Property<int>("Id")
@@ -110,6 +195,22 @@ namespace RetroConsoles.Api.Data.Migrations
                             Longitude = -122.036300m,
                             Name = "Atari"
                         });
+                });
+
+            modelBuilder.Entity("RetroConsoles.Api.Domain.Console", b =>
+                {
+                    b.HasOne("RetroConsoles.Api.Domain.Manufacturer", "Manufacturer")
+                        .WithMany("Consoles")
+                        .HasForeignKey("ManufacturerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Manufacturer");
+                });
+
+            modelBuilder.Entity("RetroConsoles.Api.Domain.Manufacturer", b =>
+                {
+                    b.Navigation("Consoles");
                 });
 #pragma warning restore 612, 618
         }

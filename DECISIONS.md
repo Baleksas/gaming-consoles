@@ -10,11 +10,16 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | Deleting a manufacturer with consoles is blocked (FK `Restrict`, 409) | Cascade delete; set FK to null | Silent cascades destroy data; the user resolves the dependency explicitly. |
 | Console name unique per manufacturer: service pre-check + unique index on `(ManufacturerId, Name)`; index violations mapped to 409 | Service check only | The index is the last line of defence and catches races the pre-check misses. |
 | Units sold >= 0 and lat/lng ranges: DTO `[Range]` + DB CHECK | One of the two | Deliberate defence in depth: clear 400 messages plus protected persisted data. |
-| Release year >= manufacturer's founded year: service layer only | Trigger; UDF-based CHECK | SQL Server CHECK constraints cannot reference another table; triggers/UDF checks are fragile and hard to test. Also checked when a manufacturer's founded year is edited. |
+| Release year >= manufacturer's founded year: service layer only | Trigger; UDF-based CHECK | SQL Server CHECK constraints cannot reference another table; triggers/UDF checks are fragile and hard to test. Also checked when a manufacturer's founded year is edited. **Concurrency limitation:** simultaneous console writes and founded-year edits can race; accepted for this scope. |
+| FK races map to 409 | Generic 500 | The request was valid when checked but lost a race. |
 | HQ latitude/longitude required on every manufacturer | Optional coordinates | Every manufacturer appears on the map; no nullable handling in the API, UI or map endpoint. Coordinates are entered manually. |
 | Years: static range 1850–2100 (DTO + CHECK); no future years (service) | Static range only; CHECK using `GETDATE()` | A CHECK with `GETDATE()` is non-deterministic and only evaluated on write. Same rule will apply to console release year. |
 | Country stored as free text | ISO 3166 code | Display only; nothing filters or groups by country. |
 | Text inputs trimmed in the service; whitespace-only rejected | Store as sent | Stops `" Sega"` and `"Sega"` becoming different manufacturers. |
+| Console fields: name, manufacturer, release year, units sold only | Adding a type (home/handheld) | Covers every rule in the brief; more is speculative. |
+| Units sold: exact count (`bigint`), required, >= 0 | Optional (unknown); millions as decimal | Plain integer sorting and maths. Seed figures are rounded published numbers. |
+| Release year = first release in any region | North American release | One unambiguous rule; consistent with mixed regional names (NES, Mega Drive). |
+| A console can move to another manufacturer via PUT; rules are re-checked | Reject a changed `manufacturerId` | PUT stays a true full replace; no special case. |
 | Seed data via EF `HasData` with fixed IDs | Runtime seeder | Deterministic, lives in migrations, no extra code. |
 | Migrations applied on startup in Development only | Manual `dotnet ef database update` | The app runs with one command locally; production schema changes stay an explicit step. |
 
