@@ -79,6 +79,9 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
   `<RouterView>` on the full path: it would remount lists on every query-string change.
 - `toFormErrors` (`api/http.ts`) splits API errors into per-field messages and one
   general message.
+- Create/edit pages use `useEditPage` (`composables/`) for the route-id watch, load, save
+  and error state; the page supplies `empty`, `load` (DTO → request mapping) and the API
+  calls.
 - Browser validation uses HTML attributes only, mirroring the API's static limits.
   Business rules are not duplicated in TypeScript.
 - Hand-written DTO types in `types/api.ts`; no client generation, Pinia or UI library.

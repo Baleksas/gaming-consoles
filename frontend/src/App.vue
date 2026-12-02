@@ -6,6 +6,7 @@ import { RouterLink, RouterView } from 'vue-router'
   <header>
     <strong>Retro Consoles</strong>
     <nav>
+      <RouterLink to="/consoles">Consoles</RouterLink>
       <RouterLink to="/manufacturers">Manufacturers</RouterLink>
     </nav>
   </header>

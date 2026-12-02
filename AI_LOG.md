@@ -24,7 +24,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Slice 1 | Scaffold: docker-compose, .NET API, EF model, migration, seed, Vue app, README | Reviewed and committed (`cc250c8`) |
 | Slice 2 | Manufacturer model, CRUD API, ProblemDetails handling, integration tests; interviewed the developer on open data-model, error-shape and test-isolation questions | Made each of those choices; reviewed and committed (`66a0337`) |
 | Slice 3 | Manufacturer UI (list, create/edit form, delete), error mapping, camelCase error keys in the API, frontend tests; interviewed the developer on error keys, browser validation, test scope and styling | Made each of those choices; asked about Orval; fixed route-param reloading; committed (`65b617b`) |
-| Slice 4 | Console model, CRUD API, cross-entity rules (delete blocked, founded-year edit, release year vs founded year, moving consoles), seed consoles, 13 new integration tests; interviewed the developer on units sold, fields, release-year meaning and moving consoles | Made each of those choices; review pending |
+| Slice 4 | Console model, CRUD API, cross-entity rules (delete blocked, founded-year edit, release year vs founded year, moving consoles), seed consoles, 13 new integration tests; interviewed the developer on units sold, fields, release-year meaning and moving consoles | Made each of those choices; found the FK race; committed (`8b7f050`) |
+| Slice 5 | Console UI (list, form with manufacturer dropdown, delete); `useEditPage` composable with the manufacturer page moved onto it; table scrolling on narrow screens; 10 new frontend tests; interviewed the developer on shared page logic, units-sold input and dropdown labels | Made each of those choices; review pending |
 
 ## Corrections and redirections
 
@@ -63,6 +64,9 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 - A `[Produces("application/json")]` attribute on the controller made automatic
   validation 400s return `application/json` instead of `application/problem+json`. Caught
   by an integration test; attribute removed and the rule added to CLAUDE.md.
+- Bound the dropdown placeholder with `:value="null"`; Vue then omits the `value`
+  attribute, so the option's value is its label and `required` would not block an empty
+  choice. Caught by a component test; changed to `value=""` with a native-validity test.
 - Used the parameterless `MsSqlBuilder` constructor, which is obsolete in Testcontainers
   4.17; caught by a compiler warning and replaced.
 
@@ -72,5 +76,6 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 |---|---|---|
 | 1 | API build (0 warnings); frontend lint, type-check, build, 3 unit tests; `GET /api/manufacturers` direct and via proxy; page rendered in browser; error state with API stopped | Reviewed and committed |
 | 2 | Build (0 warnings); 8 API integration tests pass with the dev database stopped (proves they use their own container); migration applied to the existing dev database; manual curl checks of 400 / 409 / 404 / malformed JSON; frontend type-check and tests | Reviewed and committed |
-| 4 | 21 API integration tests; `AddConsoles` applied to the dev database; manual checks on seed data: console list, delete Nintendo → 409, Sega founded 1990 → 409 naming Mega Drive, NES release 1850 → 400 `releaseYear`, unknown manufacturer → 400 `manufacturerId` | Pending review |
-| 3 | 8 API tests (camelCase keys); 12 frontend tests, lint, type-check, build; in the browser: list, create, server field error (future year), 409 general message, edit, delete with confirm, edit of unknown id | Pending review |
+| 3 | 8 API tests (camelCase keys); 12 frontend tests, lint, type-check, build; in the browser: list, create, server field error (future year), 409 general message, edit, delete with confirm, edit of unknown id | Reviewed and committed |
+| 4 | 21 API integration tests; `AddConsoles` applied to the dev database; manual checks on seed data: console list, delete Nintendo → 409, Sega founded 1990 → 409 naming Mega Drive, NES release 1850 → 400 `releaseYear`, unknown manufacturer → 400 `manufacturerId` | Reviewed and committed |
+| 5 | 24 frontend tests (manufacturer page test unchanged after the refactor), lint, type-check, build; in the browser: console list with formatted units, empty manufacturer blocked natively, release year before founded year → field error, create, move to another manufacturer, delete; delete Nintendo → 409 message; no horizontal page scroll at phone width | Pending review |

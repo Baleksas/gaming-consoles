@@ -25,6 +25,11 @@ header {
   border-bottom: 1px solid var(--border);
 }
 
+nav {
+  display: flex;
+  gap: 1rem;
+}
+
 nav a.router-link-active {
   font-weight: 600;
 }
@@ -37,6 +42,10 @@ nav a.router-link-active {
   flex-wrap: wrap;
 }
 
+.table-scroll {
+  overflow-x: auto;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -47,6 +56,11 @@ td {
   text-align: left;
   padding: 0.4rem 0.6rem;
   border-bottom: 1px solid var(--border);
+}
+
+th.numeric,
+td.numeric {
+  text-align: right;
 }
 
 .actions {
@@ -95,14 +109,16 @@ button.link.danger {
   gap: 0.25rem;
 }
 
-.field input {
+.field input,
+.field select {
   font: inherit;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: 4px;
 }
 
-.field input[aria-invalid='true'] {
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
   border-color: var(--danger);
 }
 

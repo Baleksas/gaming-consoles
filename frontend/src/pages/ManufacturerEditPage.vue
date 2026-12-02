@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
-import { toFormErrors, type FormErrors } from '@/api/http'
+import { RouterLink } from 'vue-router'
 import {
   createManufacturer,
   getManufacturer,
@@ -9,75 +7,37 @@ import {
   updateManufacturer,
 } from '@/api/manufacturers'
 import ManufacturerForm from '@/components/ManufacturerForm.vue'
+import { useEditPage } from '@/composables/useEditPage'
 import type { ManufacturerRequest } from '@/types/api'
 
 const props = defineProps<{ id?: number }>()
-const router = useRouter()
 
-const initialValues = ref<ManufacturerRequest | null>(null)
-const loadError = ref<string | null>(null)
-const errors = ref<FormErrors>({ fields: {}, general: null })
-const submitting = ref(false)
-
-watch(
-  () => props.id,
-  async (id, _, onCleanup) => {
-    let isCurrent = true
-    onCleanup(() => {
-      isCurrent = false
-    })
-
-    initialValues.value = null
-    loadError.value = null
-    errors.value = { fields: {}, general: null }
-
-    if (id === undefined) {
-      initialValues.value = {
-        name: '',
-        country: '',
-        headquartersCity: '',
-        foundedYear: null,
-        latitude: null,
-        longitude: null,
-      }
-      return
-    }
-
-    try {
-      const manufacturer = await getManufacturer(id)
-      if (!isCurrent) return
-
-      initialValues.value = {
-        name: manufacturer.name,
-        country: manufacturer.country,
-        headquartersCity: manufacturer.headquartersCity,
-        foundedYear: manufacturer.foundedYear,
-        latitude: manufacturer.latitude,
-        longitude: manufacturer.longitude,
-      }
-    } catch (e) {
-      if (isCurrent) loadError.value = e instanceof Error ? e.message : 'Unexpected error'
+const { initialValues, loadError, errors, submitting, save } = useEditPage<ManufacturerRequest>({
+  id: () => props.id,
+  empty: () => ({
+    name: '',
+    country: '',
+    headquartersCity: '',
+    foundedYear: null,
+    latitude: null,
+    longitude: null,
+  }),
+  load: async (id) => {
+    const manufacturer = await getManufacturer(id)
+    return {
+      name: manufacturer.name,
+      country: manufacturer.country,
+      headquartersCity: manufacturer.headquartersCity,
+      foundedYear: manufacturer.foundedYear,
+      latitude: manufacturer.latitude,
+      longitude: manufacturer.longitude,
     }
   },
-  { immediate: true },
-)
-
-async function save(values: ManufacturerRequest) {
-  submitting.value = true
-  errors.value = { fields: {}, general: null }
-  try {
-    if (props.id === undefined) {
-      await createManufacturer(values)
-    } else {
-      await updateManufacturer(props.id, values)
-    }
-    await router.push('/manufacturers')
-  } catch (e) {
-    errors.value = toFormErrors(e, manufacturerFields)
-  } finally {
-    submitting.value = false
-  }
-}
+  create: createManufacturer,
+  update: updateManufacturer,
+  fields: manufacturerFields,
+  listPath: '/manufacturers',
+})
 </script>
 
 <template>

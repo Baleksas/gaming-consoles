@@ -50,6 +50,9 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | Validation error keys are camelCase JSON names, fixed in the API | Normalise keys in the frontend | The contract is consistent for any client, not just this UI. |
 | Browser validation via HTML attributes only; API is the source of truth | Server only; full TypeScript re-implementation | Instant feedback for shape errors without duplicating business rules that could drift. |
 | Hand-written CSS | Pico.css (classless) | No dependency; a plain look is enough for the brief. |
+| Create/edit page logic (route-id watch, stale-response guard, save, error mapping) in a `useEditPage` composable | Copy the logic per page; generic page component | Introduced when the second edit page arrived; the subtle route-reuse logic lives in one tested place while pages keep their own template and mapping. |
+| Units sold: exact integer input, thousands separators in the list only | Formatted input; input in millions | The API stores an exact count; a plain number input keeps native validation and avoids parsing locale-formatted text. |
+| Manufacturer dropdown shows "Name (founded YYYY)" | Name only | Makes the release-year rule visible before submitting without duplicating it in TypeScript. |
 | Frontend tests: logic unit tests + one component test per form | Logic only; none | Covers the error mapping and the form contract (payload, error display) cheaply. |
 
 ## Environment and tooling

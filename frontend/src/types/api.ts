@@ -19,3 +19,19 @@ export interface ManufacturerRequest {
   latitude: number | null
   longitude: number | null
 }
+
+export interface ConsoleDto {
+  id: number
+  name: string
+  manufacturerId: number
+  manufacturerName: string
+  releaseYear: number
+  unitsSold: number
+}
+
+export interface ConsoleRequest {
+  name: string
+  manufacturerId: number | null
+  releaseYear: number | null
+  unitsSold: number | null
+}

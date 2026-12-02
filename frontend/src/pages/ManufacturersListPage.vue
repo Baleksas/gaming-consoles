@@ -49,32 +49,34 @@ async function remove(manufacturer: ManufacturerDto) {
     Could not load manufacturers: {{ loadError }}
   </p>
   <p v-else-if="manufacturers.length === 0">No manufacturers yet.</p>
-  <table v-else>
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Headquarters</th>
-        <th>Founded</th>
-        <th><span class="visually-hidden">Actions</span></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="manufacturer in manufacturers" :key="manufacturer.id">
-        <td>{{ manufacturer.name }}</td>
-        <td>{{ manufacturer.headquartersCity }}, {{ manufacturer.country }}</td>
-        <td>{{ manufacturer.foundedYear }}</td>
-        <td class="actions">
-          <RouterLink :to="`/manufacturers/${manufacturer.id}/edit`">Edit</RouterLink>
-          <button
-            type="button"
-            class="link danger"
-            :disabled="deletingId === manufacturer.id"
-            @click="remove(manufacturer)"
-          >
-            Delete
-          </button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+  <div v-else class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Headquarters</th>
+          <th>Founded</th>
+          <th><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="manufacturer in manufacturers" :key="manufacturer.id">
+          <td>{{ manufacturer.name }}</td>
+          <td>{{ manufacturer.headquartersCity }}, {{ manufacturer.country }}</td>
+          <td>{{ manufacturer.foundedYear }}</td>
+          <td class="actions">
+            <RouterLink :to="`/manufacturers/${manufacturer.id}/edit`">Edit</RouterLink>
+            <button
+              type="button"
+              class="link danger"
+              :disabled="deletingId === manufacturer.id"
+              @click="remove(manufacturer)"
+            >
+              Delete
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </template>

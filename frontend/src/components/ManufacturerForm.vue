@@ -3,6 +3,7 @@ import { reactive } from 'vue'
 import { RouterLink } from 'vue-router'
 import FormField from './FormField.vue'
 import type { ManufacturerRequest } from '@/types/api'
+import { toNumberOrNull } from '@/utils/forms'
 
 // Mirror API shape limits for native browser validation; business rules stay server-side.
 const TEXT_MAX_LENGTH = 100
@@ -19,11 +20,6 @@ const props = defineProps<{
 const emit = defineEmits<{ submit: [values: ManufacturerRequest] }>()
 
 const values = reactive<ManufacturerRequest>({ ...props.initialValues })
-
-// Send null for cleared number fields so the API reports them as required.
-function toNumberOrNull(value: number | string | null): number | null {
-  return value === '' || value === null ? null : Number(value)
-}
 
 function onSubmit() {
   emit('submit', {
