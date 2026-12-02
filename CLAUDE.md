@@ -67,8 +67,18 @@ Applies to both Manufacturer and Console.
      the blocked delete);
    - manufacturer must exist when creating or updating a console (400 with a field
      error; 404 is reserved for the resource in the URL).
-   Errors are raised as typed exceptions and mapped to ProblemDetails by the global
-   handler.
+   Errors are raised as typed exceptions (`NotFoundException`, `ConflictException`,
+   `DomainValidationException`) and mapped to ProblemDetails by `DomainExceptionHandler`.
+   Service-level 400s use the same field-keyed `ValidationProblemDetails` shape as
+   DataAnnotations errors (PascalCase property names as keys), so clients handle one
+   format. Don't add `[Produces("application/json")]`: it turns automatic 400s into
+   `application/json` instead of `application/problem+json`.
+   - Text inputs are trimmed in the service before uniqueness checks and saving;
+     whitespace-only values fail `[Required]`.
+   - Years: static sanity range `YearLimits` (1850-2100) in DTO `[Range]` and DB CHECK;
+     "not in the future" is a service rule (400) because it depends on the current date.
+   - Value-type request fields are nullable with `[Required]`, so a missing field is a 400
+     instead of silently defaulting to 0.
 4. **Database integrity where practical**: unique indexes, FKs and CHECK constraints, so
    persisted data does not rely on API validation alone. Some rules (units sold >= 0,
    coordinate ranges) therefore exist both as a DTO `[Range]` and a DB CHECK; that is
@@ -80,6 +90,8 @@ Integration tests through HTTP with `WebApplicationFactory` and Testcontainers S
 Server. EF InMemory enforces no constraints and SQLite raises different error codes, so
 only a real SQL Server exercises the unique-index → 409 mapping. Docker is already a
 prerequisite. Scope: a handful of tests on the domain rules and error contract.
+One container per test run (`ApiFactory` collection fixture); tests stay independent by
+creating uniquely named data and asserting only on it, never on seed data or row counts.
 
 ## Out of scope (deliberate; listed as "next steps" in the README)
 
@@ -96,6 +108,11 @@ containerisation, i18n, geocoding (HQ coordinates are entered manually).
 - Briefly explain non-obvious trade-offs when you make them.
 - Anything AI-generated is reviewed by me before commit. Notable corrections are logged
   in `AI_LOG.md` for the README.
+- Commit messages: Conventional Commits, `type(scope): imperative summary` (types `feat`,
+  `fix`, `docs`, `test`, `refactor`, `chore`; scopes such as `api`, `ui`, `db`, `infra`).
+  The body explains why, not what. One commit per slice. Add a `Co-Authored-By` trailer
+  when AI wrote code.
+- Migration names describe the change (e.g. `AddManufacturerDetails`), never generic.
 
 ## Definition of done (per slice)
 
@@ -115,6 +132,7 @@ dotnet build backend                                 # build API
 dotnet tool restore --tool-manifest backend/dotnet-tools.json   # once: local dotnet-ef
 cd backend && dotnet ef migrations add <Name> -p src/RetroConsoles.Api -o Data/Migrations
 
+dotnet test backend                                  # API integration tests (needs Docker running)
 cd frontend && npm run test:unit -- --run            # frontend unit tests
 cd frontend && npm run lint && npm run type-check    # frontend checks
 docker compose down -v                               # stop and wipe the database

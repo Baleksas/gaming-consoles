@@ -11,6 +11,10 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | Console name unique per manufacturer: service pre-check + unique index on `(ManufacturerId, Name)`; index violations mapped to 409 | Service check only | The index is the last line of defence and catches races the pre-check misses. |
 | Units sold >= 0 and lat/lng ranges: DTO `[Range]` + DB CHECK | One of the two | Deliberate defence in depth: clear 400 messages plus protected persisted data. |
 | Release year >= manufacturer's founded year: service layer only | Trigger; UDF-based CHECK | SQL Server CHECK constraints cannot reference another table; triggers/UDF checks are fragile and hard to test. Also checked when a manufacturer's founded year is edited. |
+| HQ latitude/longitude required on every manufacturer | Optional coordinates | Every manufacturer appears on the map; no nullable handling in the API, UI or map endpoint. Coordinates are entered manually. |
+| Years: static range 1850–2100 (DTO + CHECK); no future years (service) | Static range only; CHECK using `GETDATE()` | A CHECK with `GETDATE()` is non-deterministic and only evaluated on write. Same rule will apply to console release year. |
+| Country stored as free text | ISO 3166 code | Display only; nothing filters or groups by country. |
+| Text inputs trimmed in the service; whitespace-only rejected | Store as sent | Stops `" Sega"` and `"Sega"` becoming different manufacturers. |
 | Seed data via EF `HasData` with fixed IDs | Runtime seeder | Deterministic, lives in migrations, no extra code. |
 | Migrations applied on startup in Development only | Manual `dotnet ef database update` | The app runs with one command locally; production schema changes stay an explicit step. |
 
@@ -23,6 +27,7 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | EF configuration with Fluent API only (`IEntityTypeConfiguration<T>`) | Mapping attributes on entities | Keeps persistence concerns in one place per entity, out of the domain model. |
 | Input validation with DataAnnotations on DTOs; domain rules in services | FluentValidation | No extra dependency; integrates with `[ApiController]`; DB-dependent rules belong in services either way. Max lengths are shared entity constants so DTO and EF config cannot drift. |
 | Domain errors as typed exceptions mapped by one global `IExceptionHandler` to ProblemDetails | Result types | Simplest way to get one consistent error contract. |
+| Service-level 400s use field-keyed `ValidationProblemDetails` | Plain ProblemDetails | Same shape as DataAnnotations errors: the UI has one code path and can show messages next to fields. |
 | Status codes: 201 + Location, 204 update/delete, 400 validation, 404, 409 conflict | – | Standard REST semantics. Unknown `manufacturerId` in a console body is 400 (404 is for the URL resource). A founded-year edit that would invalidate consoles is 409 (valid alone, conflicts with existing data). |
 | Server-side search and sort; sort column whitelisted; unknown column returns 400 | Client-side filtering; silent fallback to default sort | Scales better, avoids unsafe dynamic sorting; a silent fallback hides client bugs. |
 | Dedicated map endpoint with console counts in one grouped query | Reusing list endpoints | No N+1; map data always comes from the API. |
@@ -55,6 +60,13 @@ conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 | Decision | Alternatives considered | Reasoning |
 |---|---|---|
 | Backend integration tests via `WebApplicationFactory` + Testcontainers SQL Server | EF InMemory; SQLite in-memory | InMemory enforces no constraints; SQLite raises different error codes, so the unique-index → 409 mapping would go untested. Docker is already required. |
+| One container per test run; each test creates uniquely named data | Respawn reset between tests; database per test class | Fast, no extra package, and tests never depend on seed data. |
+
+## Workflow
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| Conventional Commits with a "why" body; one commit per slice; `Co-Authored-By` trailer when AI wrote code | Plain imperative messages; no AI trailer | Scannable history; AI involvement visible per commit as well as in AI_LOG.md. |
 
 ## Out of scope
 

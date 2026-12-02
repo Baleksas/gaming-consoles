@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/RetroConsoles.Api/RetroConsoles.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RetroConsoles.Api.Tests/RetroConsoles.Api.Tests.csproj" />
+  </Folder>
 </Solution>

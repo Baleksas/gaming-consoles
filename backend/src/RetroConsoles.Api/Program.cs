@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RetroConsoles.Api.Data;
+using RetroConsoles.Api.Errors;
 using RetroConsoles.Api.Services;
 using Scalar.AspNetCore;
 
@@ -7,6 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+// One error contract: every error response is RFC 9457 ProblemDetails.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
@@ -16,6 +21,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<ManufacturerService>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

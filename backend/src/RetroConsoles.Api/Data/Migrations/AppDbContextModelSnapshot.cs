@@ -29,6 +29,27 @@ namespace RetroConsoles.Api.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FoundedYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("HeadquartersCity")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -39,27 +60,54 @@ namespace RetroConsoles.Api.Data.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Manufacturers");
+                    b.ToTable("Manufacturers", t =>
+                        {
+                            t.HasCheckConstraint("CK_Manufacturers_FoundedYear", "[FoundedYear] BETWEEN 1850 AND 2100");
+
+                            t.HasCheckConstraint("CK_Manufacturers_Latitude", "[Latitude] BETWEEN -90 AND 90");
+
+                            t.HasCheckConstraint("CK_Manufacturers_Longitude", "[Longitude] BETWEEN -180 AND 180");
+                        });
 
                     b.HasData(
                         new
                         {
                             Id = 1,
+                            Country = "Japan",
+                            FoundedYear = 1889,
+                            HeadquartersCity = "Kyoto",
+                            Latitude = 34.969700m,
+                            Longitude = 135.755600m,
                             Name = "Nintendo"
                         },
                         new
                         {
                             Id = 2,
+                            Country = "Japan",
+                            FoundedYear = 1960,
+                            HeadquartersCity = "Tokyo",
+                            Latitude = 35.629800m,
+                            Longitude = 139.778700m,
                             Name = "Sega"
                         },
                         new
                         {
                             Id = 3,
+                            Country = "Japan",
+                            FoundedYear = 1946,
+                            HeadquartersCity = "Tokyo",
+                            Latitude = 35.619500m,
+                            Longitude = 139.743200m,
                             Name = "Sony"
                         },
                         new
                         {
                             Id = 4,
+                            Country = "United States",
+                            FoundedYear = 1972,
+                            HeadquartersCity = "Sunnyvale",
+                            Latitude = 37.368800m,
+                            Longitude = -122.036300m,
                             Name = "Atari"
                         });
                 });

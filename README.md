@@ -41,6 +41,11 @@ To stop and wipe the database: `docker compose down -v`.
 ## Tests
 
 ```bash
+# API integration tests: start their own SQL Server container (Docker must be running;
+# the dev database is not used)
+dotnet test backend
+
+# Frontend unit tests
 cd frontend && npm run test:unit -- --run
 ```
 

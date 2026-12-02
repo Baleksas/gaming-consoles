@@ -21,7 +21,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Planning | Implementation plan: repo structure, data model, API contract, slices, testing approach, risks | Reviewed and approved the plan |
 | Open decisions | Options and trade-offs for map library, controllers vs minimal APIs, validation, environment and tooling | Made every choice (see [DECISIONS.md](DECISIONS.md)) |
 | Slice 0 | CLAUDE.md updates recording the resolved decisions | Wrote the entity configuration and validation conventions |
-| Slice 1 | Scaffold: docker-compose, .NET API, EF model, migration, seed, Vue app, README | Review pending |
+| Slice 1 | Scaffold: docker-compose, .NET API, EF model, migration, seed, Vue app, README | Reviewed and committed (`cc250c8`) |
+| Slice 2 | Manufacturer model, CRUD API, ProblemDetails handling, integration tests; interviewed the developer on open data-model, error-shape and test-isolation questions | Made each of those choices; review pending |
 
 ## Corrections and redirections
 
@@ -46,9 +47,15 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 - A Vitest mock without type parameters failed oxlint; fixed.
 - The first SQL Server image pull happened with the disk almost full; the container then
   failed with "sqlservr.sfp is invalid". The image was deleted and re-pulled.
+- A `[Produces("application/json")]` attribute on the controller made automatic
+  validation 400s return `application/json` instead of `application/problem+json`. Caught
+  by an integration test; attribute removed and the rule added to CLAUDE.md.
+- Used the parameterless `MsSqlBuilder` constructor, which is obsolete in Testcontainers
+  4.17; caught by a compiler warning and replaced.
 
 ## Verification
 
 | Slice | Verified by AI | Verified by developer |
 |---|---|---|
-| 1 | API build (0 warnings); frontend lint, type-check, build, 3 unit tests; `GET /api/manufacturers` direct and via proxy; page rendered in browser; error state with API stopped | Pending review |
+| 1 | API build (0 warnings); frontend lint, type-check, build, 3 unit tests; `GET /api/manufacturers` direct and via proxy; page rendered in browser; error state with API stopped | Reviewed and committed |
+| 2 | Build (0 warnings); 8 API integration tests pass with the dev database stopped (proves they use their own container); migration applied to the existing dev database; manual curl checks of 400 / 409 / 404 / malformed JSON; frontend type-check and tests | Pending review |
