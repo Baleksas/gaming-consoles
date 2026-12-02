@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RetroConsoles.Api/RetroConsoles.Api.csproj" />
+  </Folder>
+</Solution>

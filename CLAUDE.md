@@ -104,4 +104,21 @@ pass, and the change is committed with a meaningful message.
 
 ## Commands
 
-To be added in the first slice, once the scaffold exists and the commands are verified.
+Run from the repository root unless noted. Node: `nvm use` in `frontend/` (Node 24).
+
+```bash
+docker compose up -d --wait                          # SQL Server (healthy before returning)
+dotnet run --project backend/src/RetroConsoles.Api   # API on :5080, migrates + seeds in Development
+cd frontend && npm run dev                           # UI on :5173, proxies /api to :5080
+
+dotnet build backend                                 # build API
+dotnet tool restore --tool-manifest backend/dotnet-tools.json   # once: local dotnet-ef
+cd backend && dotnet ef migrations add <Name> -p src/RetroConsoles.Api -o Data/Migrations
+
+cd frontend && npm run test:unit -- --run            # frontend unit tests
+cd frontend && npm run lint && npm run type-check    # frontend checks
+docker compose down -v                               # stop and wipe the database
+```
+
+Local note: on this machine `/usr/local/bin/dotnet` is an old x64 install; use
+`/usr/local/share/dotnet/dotnet` (arm64, has SDK 10) or fix the symlink.

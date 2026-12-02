@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+*.swp
+
+# Local-only working notes
+IMPLEMENTATION_PLAN.md
+MANUAL_TESTING.md
+INTERVIEW_NOTES.md

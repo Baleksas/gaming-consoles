@@ -1,0 +1,16 @@
+<script setup lang="ts">
+import { RouterLink, RouterView } from 'vue-router'
+</script>
+
+<template>
+  <header>
+    <strong>Retro Consoles</strong>
+    <nav>
+      <RouterLink to="/manufacturers">Manufacturers</RouterLink>
+    </nav>
+  </header>
+
+  <main>
+    <RouterView />
+  </main>
+</template>

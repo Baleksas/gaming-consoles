@@ -1,0 +1,62 @@
+# Decisions
+
+Technical and architectural decisions, the alternatives considered, and why. Coding
+conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
+
+## Domain and data
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| Deleting a manufacturer with consoles is blocked (FK `Restrict`, 409) | Cascade delete; set FK to null | Silent cascades destroy data; the user resolves the dependency explicitly. |
+| Console name unique per manufacturer: service pre-check + unique index on `(ManufacturerId, Name)`; index violations mapped to 409 | Service check only | The index is the last line of defence and catches races the pre-check misses. |
+| Units sold >= 0 and lat/lng ranges: DTO `[Range]` + DB CHECK | One of the two | Deliberate defence in depth: clear 400 messages plus protected persisted data. |
+| Release year >= manufacturer's founded year: service layer only | Trigger; UDF-based CHECK | SQL Server CHECK constraints cannot reference another table; triggers/UDF checks are fragile and hard to test. Also checked when a manufacturer's founded year is edited. |
+| Seed data via EF `HasData` with fixed IDs | Runtime seeder | Deterministic, lives in migrations, no extra code. |
+| Migrations applied on startup in Development only | Manual `dotnet ef database update` | The app runs with one command locally; production schema changes stay an explicit step. |
+
+## API
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| Controllers | Minimal APIs (route groups, `TypedResults`) | `[ApiController]` gives automatic 400 ValidationProblemDetails and `CreatedAtAction`; most widely recognised. |
+| DTOs for every request and response; one `*Request` DTO shared by POST and PUT | Exposing entities; separate create/update DTOs | Schema can evolve without breaking the contract; PUT is a full replace, so two identical classes would be noise. |
+| EF configuration with Fluent API only (`IEntityTypeConfiguration<T>`) | Mapping attributes on entities | Keeps persistence concerns in one place per entity, out of the domain model. |
+| Input validation with DataAnnotations on DTOs; domain rules in services | FluentValidation | No extra dependency; integrates with `[ApiController]`; DB-dependent rules belong in services either way. Max lengths are shared entity constants so DTO and EF config cannot drift. |
+| Domain errors as typed exceptions mapped by one global `IExceptionHandler` to ProblemDetails | Result types | Simplest way to get one consistent error contract. |
+| Status codes: 201 + Location, 204 update/delete, 400 validation, 404, 409 conflict | – | Standard REST semantics. Unknown `manufacturerId` in a console body is 400 (404 is for the URL resource). A founded-year edit that would invalidate consoles is 409 (valid alone, conflicts with existing data). |
+| Server-side search and sort; sort column whitelisted; unknown column returns 400 | Client-side filtering; silent fallback to default sort | Scales better, avoids unsafe dynamic sorting; a silent fallback hides client bugs. |
+| Dedicated map endpoint with console counts in one grouped query | Reusing list endpoints | No N+1; map data always comes from the API. |
+| OpenAPI document + Scalar UI, Development only | `.http` file only; Swashbuckle | Browsable API for reviewers with one small package; Swashbuckle is no longer in the templates. |
+| One API project with folders; services use `DbContext` directly | Clean Architecture projects; repository/unit of work | Layers and repositories over EF are ceremony at this size. |
+
+## Frontend
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| Map: Leaflet 1.9 used directly with OpenStreetMap tiles | `@vue-leaflet/vue-leaflet`; MapLibre GL; Mapbox / Google Maps | No API keys or billing; one small component avoids depending on a wrapper with uncertain maintenance. Mapbox/Google need keys. |
+| Vite dev proxy for `/api` | CORS on the API | Same-origin in development; no CORS configuration. |
+| Tooling: TypeScript, Vue Router, ESLint, Prettier, Vitest | No Vitest; no lint tooling | Chosen by the developer to allow unit tests of frontend logic. |
+| No Pinia, no UI component library, hand-written DTO types | Pinia; component kit; OpenAPI client generation | Not needed at this size. |
+
+## Environment and tooling
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| .NET 10 LTS, pinned by `global.json` at the repo root | Newer STS SDK | LTS; root placement so commands run from the root use the pinned SDK. |
+| Node 24 LTS (`.nvmrc`) | Node 22 LTS | Current LTS. |
+| SQL Server `2022-latest` image | `2025-latest` | Most proven with EF Core; no 2025 features needed. Runs under Rosetta on Apple Silicon. |
+| Docker Desktop | OrbStack; Colima | What most reviewers have. |
+| Fixed, documented dev-only SA password committed | `.env` + user-secrets | Zero setup for the reviewer; never reused elsewhere. |
+| Exact package versions; `dotnet-ef` as a repo-local tool | Floating versions; global tool | Reproducible restores and tooling. |
+| API on plain HTTP locally (port 5080) | HTTPS dev certificate | Simpler proxy setup; local only. |
+
+## Testing
+
+| Decision | Alternatives considered | Reasoning |
+|---|---|---|
+| Backend integration tests via `WebApplicationFactory` + Testcontainers SQL Server | EF InMemory; SQLite in-memory | InMemory enforces no constraints; SQLite raises different error codes, so the unique-index → 409 mapping would go untested. Docker is already required. |
+
+## Out of scope
+
+Authentication, pagination, optimistic concurrency, CI/CD, full-stack containerisation,
+i18n, geocoding (HQ coordinates entered manually). Listed as next steps.
