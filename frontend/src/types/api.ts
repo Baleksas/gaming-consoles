@@ -49,3 +49,14 @@ export interface ConsoleRequest {
   releaseYear: number | null
   unitsSold: number | null
 }
+
+export interface MapManufacturerDto {
+  id: number
+  name: string
+  country: string
+  headquartersCity: string
+  foundedYear: number
+  latitude: number
+  longitude: number
+  consoleCount: number
+}

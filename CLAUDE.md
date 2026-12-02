@@ -50,8 +50,9 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
   filters such as `manufacturerId`). Sort keys are DTO JSON names, whitelisted in a
   per-service dictionary; an unknown `sort` or `dir` returns a field-keyed 400. Query DTO
   properties use `[FromQuery(Name = "camelCase")]` so error keys match body errors.
-- The map has its own endpoint and DTO, with console counts from one grouped query (no
-  N+1). The UI never hardcodes map data.
+- The map has its own endpoint (`GET /api/map/manufacturers`) and DTO, with console
+  counts from one SQL query (no N+1): a `Consoles.Count()` projection. The UI never
+  hardcodes map data.
 
 ## Entity configuration and validation
 
@@ -89,8 +90,9 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 - Browser validation uses HTML attributes only, mirroring the API's static limits.
   Business rules are not duplicated in TypeScript.
 - Hand-written DTO types in `types/api.ts`; no client generation, Pinia or UI library.
-- Map (when built): import Leaflet marker icon assets explicitly (default paths break
-  under Vite) and show OSM attribution.
+- Map: import Leaflet marker icon assets explicitly (default paths break under Vite) and
+  show OSM attribution. Popup content is built from DOM nodes with `textContent`, never
+  HTML strings.
 
 ## Testing
 

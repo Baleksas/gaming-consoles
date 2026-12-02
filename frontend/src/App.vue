@@ -8,6 +8,7 @@ import { RouterLink, RouterView } from 'vue-router'
     <nav>
       <RouterLink to="/consoles">Consoles</RouterLink>
       <RouterLink to="/manufacturers">Manufacturers</RouterLink>
+      <RouterLink to="/map">Map</RouterLink>
     </nav>
   </header>
 

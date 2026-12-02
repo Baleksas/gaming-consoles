@@ -3,6 +3,7 @@ import ConsoleEditPage from '@/pages/ConsoleEditPage.vue'
 import ConsolesListPage from '@/pages/ConsolesListPage.vue'
 import ManufacturerEditPage from '@/pages/ManufacturerEditPage.vue'
 import ManufacturersListPage from '@/pages/ManufacturersListPage.vue'
+import MapPage from '@/pages/MapPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,6 +17,7 @@ const router = createRouter({
       component: ConsoleEditPage,
       props: (route) => ({ id: Number(route.params.id) }),
     },
+    { path: '/map', name: 'map', component: MapPage },
     { path: '/manufacturers', name: 'manufacturers', component: ManufacturersListPage },
     { path: '/manufacturers/new', name: 'manufacturer-new', component: ManufacturerEditPage },
     {

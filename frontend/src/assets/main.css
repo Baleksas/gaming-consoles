@@ -65,6 +65,13 @@ th.numeric button.sort {
   text-align: right;
 }
 
+.map {
+  height: 60vh;
+  min-height: 320px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
 .table-scroll {
   overflow-x: auto;
 }

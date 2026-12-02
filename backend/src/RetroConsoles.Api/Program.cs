@@ -23,6 +23,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<ManufacturerService>();
 builder.Services.AddScoped<ConsoleService>();
+builder.Services.AddScoped<MapService>();
 
 var app = builder.Build();
 
