@@ -9,8 +9,9 @@ namespace RetroConsoles.Api.Controllers;
 public class ConsolesController(ConsoleService consoles) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ConsoleDto>>> GetAll(CancellationToken ct) =>
-        Ok(await consoles.ListAsync(ct));
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<ConsoleDto>>> GetAll([FromQuery] ConsoleListQuery query, CancellationToken ct) =>
+        Ok(await consoles.ListAsync(query, ct));
 
     [HttpGet("{id:int}")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

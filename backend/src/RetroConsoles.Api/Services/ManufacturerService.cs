@@ -8,11 +8,29 @@ namespace RetroConsoles.Api.Services;
 
 public class ManufacturerService(AppDbContext db)
 {
-    public async Task<IReadOnlyList<ManufacturerDto>> ListAsync(CancellationToken ct)
+    // Keys are ManufacturerDto's JSON names.
+    private static readonly Dictionary<string, Sorting.SortColumn<Manufacturer>> SortColumns = new()
     {
-        var manufacturers = await db.Manufacturers
-            .AsNoTracking()
-            .OrderBy(m => m.Name)
+        ["name"] = Sorting.By<Manufacturer, string>(m => m.Name),
+        ["country"] = Sorting.By<Manufacturer, string>(m => m.Country),
+        ["headquartersCity"] = Sorting.By<Manufacturer, string>(m => m.HeadquartersCity),
+        ["foundedYear"] = Sorting.By<Manufacturer, int>(m => m.FoundedYear),
+    };
+
+    public async Task<IReadOnlyList<ManufacturerDto>> ListAsync(ListQuery query, CancellationToken ct)
+    {
+        var filtered = db.Manufacturers.AsNoTracking();
+
+        var search = query.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+        {
+            filtered = filtered.Where(m =>
+                m.Name.Contains(search) || m.Country.Contains(search) || m.HeadquartersCity.Contains(search));
+        }
+
+        var manufacturers = await filtered
+            .ApplySort(query, SortColumns)
+            .ThenBy(m => m.Id)
             .ToListAsync(ct);
 
         return manufacturers.Select(ManufacturerDto.From).ToList();

@@ -2,26 +2,48 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteConsole, getConsoles } from '@/api/consoles'
-import type { ConsoleDto } from '@/types/api'
+import { toFormErrors } from '@/api/http'
+import { getManufacturers } from '@/api/manufacturers'
+import SortableHeader from '@/components/SortableHeader.vue'
+import { firstQueryValue, useListQuery } from '@/composables/useListQuery'
+import type { ConsoleDto, ManufacturerDto, SortDirection } from '@/types/api'
 
 // Display only: the form keeps the exact integer. Uses the browser's locale for separators.
 const unitsFormat = new Intl.NumberFormat()
+const SEARCH_MAX_LENGTH = 100
 
-const consoles = ref<ConsoleDto[]>([])
-const loading = ref(true)
-const loadError = ref<string | null>(null)
-const actionError = ref<string | null>(null)
-const deletingId = ref<number | null>(null)
+const {
+  items: consoles,
+  loading,
+  loadError,
+  search,
+  sort,
+  dir,
+  hasFilters,
+  setQuery,
+  toggleSort,
+} = useListQuery<ConsoleDto>((query) =>
+  getConsoles({
+    search: firstQueryValue(query.search),
+    sort: firstQueryValue(query.sort),
+    dir: firstQueryValue(query.dir) as SortDirection | undefined,
+    manufacturerId: firstQueryValue(query.manufacturerId),
+  }),
+)
 
+// Filter options. A failure doesn't block the list; the filter says it is unavailable.
+const manufacturers = ref<ManufacturerDto[]>([])
+const manufacturersError = ref<string | null>(null)
 onMounted(async () => {
   try {
-    consoles.value = await getConsoles()
+    manufacturers.value = await getManufacturers()
   } catch (e) {
-    loadError.value = e instanceof Error ? e.message : 'Unexpected error'
-  } finally {
-    loading.value = false
+    manufacturersError.value = toFormErrors(e, []).general
   }
 })
+
+const actionError = ref<string | null>(null)
+const deletingId = ref<number | null>(null)
 
 async function remove(item: ConsoleDto) {
   if (!window.confirm(`Delete ${item.name}? This cannot be undone.`)) return
@@ -45,19 +67,56 @@ async function remove(item: ConsoleDto) {
     <RouterLink to="/consoles/new" class="button">New console</RouterLink>
   </div>
 
+  <div class="list-filters">
+    <div class="field">
+      <label for="search">Search by name</label>
+      <input id="search" v-model="search" type="search" :maxlength="SEARCH_MAX_LENGTH" />
+    </div>
+    <div class="field">
+      <label for="manufacturerFilter">Manufacturer</label>
+      <select
+        id="manufacturerFilter"
+        :value="$route.query.manufacturerId ?? ''"
+        :aria-describedby="manufacturersError ? 'manufacturerFilter-error' : undefined"
+        @change="setQuery({ manufacturerId: ($event.target as HTMLSelectElement).value })"
+      >
+        <option value="">All manufacturers</option>
+        <option v-for="m in manufacturers" :key="m.id" :value="String(m.id)">{{ m.name }}</option>
+      </select>
+      <p v-if="manufacturersError" id="manufacturerFilter-error" class="field-error">
+        Filter unavailable: could not load manufacturers ({{ manufacturersError }})
+      </p>
+    </div>
+  </div>
+
   <p v-if="actionError" role="alert" class="error">{{ actionError }}</p>
 
-  <p v-if="loading">Loading…</p>
-  <p v-else-if="loadError" role="alert" class="error">Could not load consoles: {{ loadError }}</p>
-  <p v-else-if="consoles.length === 0">No consoles yet.</p>
-  <div v-else class="table-scroll">
+  <p v-if="loadError" role="alert" class="error">Could not load consoles: {{ loadError }}</p>
+  <p v-else-if="loading && consoles.length === 0">Loading…</p>
+  <p v-else-if="consoles.length === 0">
+    {{ hasFilters ? 'No consoles match these filters.' : 'No consoles yet.' }}
+  </p>
+  <div v-else class="table-scroll" :aria-busy="loading">
     <table>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Manufacturer</th>
-          <th>Released</th>
-          <th class="numeric">Units sold</th>
+          <SortableHeader column="name" label="Name" :sort :dir @sort="toggleSort" />
+          <SortableHeader
+            column="manufacturerName"
+            label="Manufacturer"
+            :sort
+            :dir
+            @sort="toggleSort"
+          />
+          <SortableHeader column="releaseYear" label="Released" :sort :dir @sort="toggleSort" />
+          <SortableHeader
+            column="unitsSold"
+            label="Units sold"
+            numeric
+            :sort
+            :dir
+            @sort="toggleSort"
+          />
           <th><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>

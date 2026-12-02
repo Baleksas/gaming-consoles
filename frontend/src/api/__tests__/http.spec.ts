@@ -21,6 +21,19 @@ describe('request', () => {
     expect(result).toEqual([{ id: 1, name: 'Nintendo' }])
   })
 
+  it('adds query parameters, leaving out empty and undefined values', async () => {
+    const fetchMock = mockFetch(Response.json([]))
+
+    await request('/consoles', {
+      query: { search: 'mega drive', sort: undefined, dir: '', manufacturerId: 2 },
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/consoles?search=mega+drive&manufacturerId=2',
+      expect.anything(),
+    )
+  })
+
   it('throws an ApiError carrying the problem details on an error response', async () => {
     mockFetch(
       new Response(JSON.stringify({ title: 'Conflict', status: 409, detail: 'Has consoles.' }), {

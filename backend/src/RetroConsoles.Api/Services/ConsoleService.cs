@@ -8,12 +8,32 @@ namespace RetroConsoles.Api.Services;
 
 public class ConsoleService(AppDbContext db)
 {
-    public async Task<IReadOnlyList<ConsoleDto>> ListAsync(CancellationToken ct) =>
-        await db.Consoles
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
+    // Keys are ConsoleDto's JSON names.
+    private static readonly Dictionary<string, Sorting.SortColumn<Console>> SortColumns = new()
+    {
+        ["name"] = Sorting.By<Console, string>(c => c.Name),
+        ["manufacturerName"] = Sorting.By<Console, string>(c => c.Manufacturer.Name),
+        ["releaseYear"] = Sorting.By<Console, int>(c => c.ReleaseYear),
+        ["unitsSold"] = Sorting.By<Console, long>(c => c.UnitsSold),
+    };
+
+    public async Task<IReadOnlyList<ConsoleDto>> ListAsync(ConsoleListQuery query, CancellationToken ct)
+    {
+        var consoles = db.Consoles.AsNoTracking();
+
+        var search = query.Search?.Trim();
+        if (!string.IsNullOrEmpty(search))
+            consoles = consoles.Where(c => c.Name.Contains(search));
+
+        if (query.ManufacturerId is { } manufacturerId)
+            consoles = consoles.Where(c => c.ManufacturerId == manufacturerId);
+
+        return await consoles
+            .ApplySort(query, SortColumns)
+            .ThenBy(c => c.Id)
             .Select(ConsoleDto.Projection)
             .ToListAsync(ct);
+    }
 
     public async Task<ConsoleDto> GetAsync(int id, CancellationToken ct) =>
         await db.Consoles

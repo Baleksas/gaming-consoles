@@ -42,6 +42,29 @@ nav a.router-link-active {
   flex-wrap: wrap;
 }
 
+.list-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.list-filters .field {
+  flex: 1 1 14rem;
+}
+
+th button.sort {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+th.numeric button.sort {
+  text-align: right;
+}
+
 .table-scroll {
   overflow-x: auto;
 }
@@ -111,6 +134,8 @@ button.link.danger {
 
 .field input,
 .field select {
+  box-sizing: border-box;
+  max-width: 100%;
   font: inherit;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--border);

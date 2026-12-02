@@ -9,8 +9,9 @@ namespace RetroConsoles.Api.Controllers;
 public class ManufacturersController(ManufacturerService manufacturers) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ManufacturerDto>>> GetAll(CancellationToken ct) =>
-        Ok(await manufacturers.ListAsync(ct));
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<ManufacturerDto>>> GetAll([FromQuery] ListQuery query, CancellationToken ct) =>
+        Ok(await manufacturers.ListAsync(query, ct));
 
     [HttpGet("{id:int}")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

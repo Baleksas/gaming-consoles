@@ -1,5 +1,19 @@
 // Mirrors the API's DTOs (backend/src/RetroConsoles.Api/Contracts).
 
+export type SortDirection = 'asc' | 'desc'
+
+// Query-string parameters of the list endpoints; sort keys are the DTOs' JSON names.
+export interface ListQuery {
+  search?: string
+  sort?: string
+  dir?: SortDirection
+}
+
+export interface ConsoleListQuery extends ListQuery {
+  // Passed through from the URL unparsed so the API reports an invalid value as a 400.
+  manufacturerId?: string
+}
+
 export interface ManufacturerDto {
   id: number
   name: string

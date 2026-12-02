@@ -25,7 +25,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Slice 2 | Manufacturer model, CRUD API, ProblemDetails handling, integration tests; interviewed the developer on open data-model, error-shape and test-isolation questions | Made each of those choices; reviewed and committed (`66a0337`) |
 | Slice 3 | Manufacturer UI (list, create/edit form, delete), error mapping, camelCase error keys in the API, frontend tests; interviewed the developer on error keys, browser validation, test scope and styling | Made each of those choices; asked about Orval; fixed route-param reloading; committed (`65b617b`) |
 | Slice 4 | Console model, CRUD API, cross-entity rules (delete blocked, founded-year edit, release year vs founded year, moving consoles), seed consoles, 13 new integration tests; interviewed the developer on units sold, fields, release-year meaning and moving consoles | Made each of those choices; found the FK race; committed (`8b7f050`) |
-| Slice 5 | Console UI (list, form with manufacturer dropdown, delete); `useEditPage` composable with the manufacturer page moved onto it; table scrolling on narrow screens; 10 new frontend tests; interviewed the developer on shared page logic, units-sold input and dropdown labels | Made each of those choices; review pending |
+| Slice 5 | Console UI (list, form with manufacturer dropdown, delete); `useEditPage` composable with the manufacturer page moved onto it; table scrolling on narrow screens; 10 new frontend tests; interviewed the developer on shared page logic, units-sold input and dropdown labels | Made each of those choices; committed (`99e331c`) |
+| Slice 6 | Server-side search, filter and whitelisted sort on both lists; URL-synced search box, manufacturer filter and sortable headers; 12 API and 11 frontend tests; interviewed the developer on search scope, manufacturer filter, where the whitelist lives and UI behaviour | Made each of those choices; found two silent failures on the console list (invalid filter value, failed filter load); review pending |
 
 ## Corrections and redirections
 
@@ -36,6 +37,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | AI was going to pick environment defaults on its own | Developer asked to be interviewed until we agreed | Docker Desktop, Node 24, SQL Server 2022, dev credentials and Scalar were each decided by the developer |
 | Error keys: fix casing in the API or the frontend | Developer asked whether Orval would solve it | AI explained Orval cannot change runtime error keys; developer chose the API fix and deferred Orval to next steps |
 | Edit page loaded data in `onMounted` | Developer review found stale values when the route ID changes | Watcher, stale-response guard and keyed form added; regression-tested |
+| Console list parsed `manufacturerId` and dropped invalid values | Developer review found `?manufacturerId=abc` showed the unfiltered list instead of the API's 400 | Value now passed through raw like `sort`/`dir`, so the 400 is shown; page test added |
+| Manufacturer filter options failed silently | Developer review found a failed load left only "All manufacturers" with no explanation | Non-blocking "Filter unavailable" message linked to the select; page test added |
 | Console save had an FK race | Developer review found the race could return 500 | FK violations map to 409; cross-table year-rule race accepted for this scope |
 | First EF migration named with the generic `InitialCreate` | Developer flagged that migration names should describe the change | Reverted and re-generated as `AddManufacturers` (same schema and seed) before the first commit; verified that a fresh API run applies it |
 
@@ -67,6 +70,12 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 - Bound the dropdown placeholder with `:value="null"`; Vue then omits the `value`
   attribute, so the option's value is its label and `required` would not block an empty
   choice. Caught by a component test; changed to `value=""` with a native-validity test.
+- Assumed query-string validation keys would be camelCase like body keys; they came back
+  as `Search` / `ManufacturerId`. Caught by an integration test; fixed with explicit
+  `[FromQuery(Name = …)]` names.
+- Added a route-path guard to the list composable against a reload while navigating
+  away. A mutation check (test still green without it) showed Vue unmounts the page
+  first, so the guard was removed and the test kept.
 - Used the parameterless `MsSqlBuilder` constructor, which is obsolete in Testcontainers
   4.17; caught by a compiler warning and replaced.
 
@@ -78,4 +87,5 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | 2 | Build (0 warnings); 8 API integration tests pass with the dev database stopped (proves they use their own container); migration applied to the existing dev database; manual curl checks of 400 / 409 / 404 / malformed JSON; frontend type-check and tests | Reviewed and committed |
 | 3 | 8 API tests (camelCase keys); 12 frontend tests, lint, type-check, build; in the browser: list, create, server field error (future year), 409 general message, edit, delete with confirm, edit of unknown id | Reviewed and committed |
 | 4 | 21 API integration tests; `AddConsoles` applied to the dev database; manual checks on seed data: console list, delete Nintendo → 409, Sega founded 1990 → 409 naming Mega Drive, NES release 1850 → 400 `releaseYear`, unknown manufacturer → 400 `manufacturerId` | Reviewed and committed |
-| 5 | 24 frontend tests (manufacturer page test unchanged after the refactor), lint, type-check, build; in the browser: console list with formatted units, empty manufacturer blocked natively, release year before founded year → field error, create, move to another manufacturer, delete; delete Nintendo → 409 message; no horizontal page scroll at phone width | Pending review |
+| 5 | 24 frontend tests (manufacturer page test unchanged after the refactor), lint, type-check, build; in the browser: console list with formatted units, empty manufacturer blocked natively, release year before founded year → field error, create, move to another manufacturer, delete; delete Nintendo → 409 message; no horizontal page scroll at phone width | Reviewed and committed |
+| 6 | 33 API tests (search trims and ignores case, `_` matched literally, filter + sort order, unknown `sort`/`dir`/bad `manufacturerId`/long search → field-keyed 400); 35 frontend tests, lint, type-check, build; in the browser: header sort toggling with URL, debounced search, manufacturer filter and empty state, reload keeps state, back restores search, `?sort=bogus` shows the API message, phone width; after review fixes, 37 frontend tests, with both new page tests checked to fail against the previous behaviour | Pending review |

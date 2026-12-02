@@ -46,8 +46,10 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 - Service-level 400s use the same field-keyed `ValidationProblemDetails` shape as
   DataAnnotations errors. Keys are camelCase JSON names; services pass C# names via
   `nameof`.
-- Search and sort are server-side via query params; sort columns come from a whitelist
-  and an unknown column returns 400.
+- Search and sort are server-side via query params (`search`, `sort`, `dir`, plus
+  filters such as `manufacturerId`). Sort keys are DTO JSON names, whitelisted in a
+  per-service dictionary; an unknown `sort` or `dir` returns a field-keyed 400. Query DTO
+  properties use `[FromQuery(Name = "camelCase")]` so error keys match body errors.
 - The map has its own endpoint and DTO, with console counts from one grouped query (no
   N+1). The UI never hardcodes map data.
 
@@ -79,6 +81,8 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
   `<RouterView>` on the full path: it would remount lists on every query-string change.
 - `toFormErrors` (`api/http.ts`) splits API errors into per-field messages and one
   general message.
+- List pages use `useListQuery`: the URL query is the list state (`router.replace`,
+  defaults omitted), search is debounced, older responses are ignored.
 - Create/edit pages use `useEditPage` (`composables/`) for the route-id watch, load, save
   and error state; the page supplies `empty`, `load` (DTO → request mapping) and the API
   calls.

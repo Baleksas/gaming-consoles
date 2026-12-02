@@ -1,4 +1,4 @@
-import type { ConsoleDto, ConsoleRequest } from '@/types/api'
+import type { ConsoleDto, ConsoleListQuery, ConsoleRequest } from '@/types/api'
 import { request } from './http'
 
 export const consoleFields = [
@@ -8,8 +8,8 @@ export const consoleFields = [
   'unitsSold',
 ] as const satisfies readonly (keyof ConsoleRequest)[]
 
-export function getConsoles(): Promise<ConsoleDto[]> {
-  return request<ConsoleDto[]>('/consoles')
+export function getConsoles(query: ConsoleListQuery = {}): Promise<ConsoleDto[]> {
+  return request<ConsoleDto[]>('/consoles', { query: { ...query } })
 }
 
 export function getConsole(id: number): Promise<ConsoleDto> {

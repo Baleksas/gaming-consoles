@@ -1,24 +1,32 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { deleteManufacturer, getManufacturers } from '@/api/manufacturers'
-import type { ManufacturerDto } from '@/types/api'
+import SortableHeader from '@/components/SortableHeader.vue'
+import { firstQueryValue, useListQuery } from '@/composables/useListQuery'
+import type { ManufacturerDto, SortDirection } from '@/types/api'
 
-const manufacturers = ref<ManufacturerDto[]>([])
-const loading = ref(true)
-const loadError = ref<string | null>(null)
+const SEARCH_MAX_LENGTH = 100
+
+const {
+  items: manufacturers,
+  loading,
+  loadError,
+  search,
+  sort,
+  dir,
+  hasFilters,
+  toggleSort,
+} = useListQuery<ManufacturerDto>((query) =>
+  getManufacturers({
+    search: firstQueryValue(query.search),
+    sort: firstQueryValue(query.sort),
+    dir: firstQueryValue(query.dir) as SortDirection | undefined,
+  }),
+)
+
 const actionError = ref<string | null>(null)
 const deletingId = ref<number | null>(null)
-
-onMounted(async () => {
-  try {
-    manufacturers.value = await getManufacturers()
-  } catch (e) {
-    loadError.value = e instanceof Error ? e.message : 'Unexpected error'
-  } finally {
-    loading.value = false
-  }
-})
 
 async function remove(manufacturer: ManufacturerDto) {
   if (!window.confirm(`Delete ${manufacturer.name}? This cannot be undone.`)) return
@@ -42,27 +50,36 @@ async function remove(manufacturer: ManufacturerDto) {
     <RouterLink to="/manufacturers/new" class="button">New manufacturer</RouterLink>
   </div>
 
+  <div class="list-filters">
+    <div class="field">
+      <label for="search">Search by name, country or city</label>
+      <input id="search" v-model="search" type="search" :maxlength="SEARCH_MAX_LENGTH" />
+    </div>
+  </div>
+
   <p v-if="actionError" role="alert" class="error">{{ actionError }}</p>
 
-  <p v-if="loading">Loading…</p>
-  <p v-else-if="loadError" role="alert" class="error">
-    Could not load manufacturers: {{ loadError }}
+  <p v-if="loadError" role="alert" class="error">Could not load manufacturers: {{ loadError }}</p>
+  <p v-else-if="loading && manufacturers.length === 0">Loading…</p>
+  <p v-else-if="manufacturers.length === 0">
+    {{ hasFilters ? 'No manufacturers match this search.' : 'No manufacturers yet.' }}
   </p>
-  <p v-else-if="manufacturers.length === 0">No manufacturers yet.</p>
-  <div v-else class="table-scroll">
+  <div v-else class="table-scroll" :aria-busy="loading">
     <table>
       <thead>
         <tr>
-          <th>Name</th>
-          <th>Headquarters</th>
-          <th>Founded</th>
+          <SortableHeader column="name" label="Name" :sort :dir @sort="toggleSort" />
+          <SortableHeader column="headquartersCity" label="City" :sort :dir @sort="toggleSort" />
+          <SortableHeader column="country" label="Country" :sort :dir @sort="toggleSort" />
+          <SortableHeader column="foundedYear" label="Founded" :sort :dir @sort="toggleSort" />
           <th><span class="visually-hidden">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="manufacturer in manufacturers" :key="manufacturer.id">
           <td>{{ manufacturer.name }}</td>
-          <td>{{ manufacturer.headquartersCity }}, {{ manufacturer.country }}</td>
+          <td>{{ manufacturer.headquartersCity }}</td>
+          <td>{{ manufacturer.country }}</td>
           <td>{{ manufacturer.foundedYear }}</td>
           <td class="actions">
             <RouterLink :to="`/manufacturers/${manufacturer.id}/edit`">Edit</RouterLink>

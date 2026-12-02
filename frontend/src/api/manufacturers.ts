@@ -1,4 +1,4 @@
-import type { ManufacturerDto, ManufacturerRequest } from '@/types/api'
+import type { ListQuery, ManufacturerDto, ManufacturerRequest } from '@/types/api'
 import { request } from './http'
 
 export const manufacturerFields = [
@@ -10,8 +10,8 @@ export const manufacturerFields = [
   'longitude',
 ] as const satisfies readonly (keyof ManufacturerRequest)[]
 
-export function getManufacturers(): Promise<ManufacturerDto[]> {
-  return request<ManufacturerDto[]>('/manufacturers')
+export function getManufacturers(query: ListQuery = {}): Promise<ManufacturerDto[]> {
+  return request<ManufacturerDto[]>('/manufacturers', { query: { ...query } })
 }
 
 export function getManufacturer(id: number): Promise<ManufacturerDto> {

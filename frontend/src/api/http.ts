@@ -22,6 +22,8 @@ export class ApiError extends Error {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
+  // Empty and undefined values are left out of the query string.
+  query?: Record<string, string | number | undefined>
 }
 
 // Paths use the Vite /api proxy; 204 responses resolve to undefined.
@@ -29,7 +31,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`/api${path}${toQueryString(options.query)}`, {
     method: options.method ?? 'GET',
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -41,6 +43,15 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
+}
+
+function toQueryString(query: RequestOptions['query']): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== '') params.set(key, String(value))
+  }
+  const text = params.toString()
+  return text ? `?${text}` : ''
 }
 
 async function readProblem(response: Response): Promise<ProblemDetails | null> {
