@@ -10,7 +10,8 @@ map of manufacturer headquarters.
 ## Features
 
 - Manufacturers and consoles: list, create, edit, delete, with validation and business
-  rules enforced by the API and shown next to the relevant form field.
+  rules enforced by the API. Errors show next to the relevant form field, or above the
+  form for conflicts such as a duplicate name.
 - Server-side search and sorting on both lists, plus a manufacturer filter for consoles.
   The list state lives in the URL, so refresh, back and shared links keep it.
 - A map of manufacturer headquarters (Leaflet + OpenStreetMap). Each popup shows the
@@ -74,7 +75,9 @@ cd frontend && npm run test:unit -- --run && npm run lint && npm run type-check
 
 Errors are ProblemDetails (`application/problem+json`): 400 with field-keyed errors, 404,
 409 for conflicts (duplicate names, deleting a manufacturer that has consoles, a founded
-year that would predate existing consoles).
+year that would predate existing consoles, or a manufacturer deleted while one of its
+consoles is being saved). Name uniqueness ignores case: "nintendo" conflicts with
+"Nintendo".
 
 ## Key decisions
 

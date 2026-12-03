@@ -9,7 +9,6 @@ public static class DbUpdateExceptionExtensions
     public static bool IsUniqueConstraintViolation(this DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: 2601 or 2627 };
 
-    // SQL Server 547 also covers CHECK conflicts.
     public static bool IsForeignKeyViolation(this DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: 547 } sql
         && (sql.Message.Contains("FOREIGN KEY", StringComparison.OrdinalIgnoreCase)

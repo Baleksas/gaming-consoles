@@ -20,7 +20,11 @@ review and records selected corrections rather than every interaction.
 ## Tools
 
 - **Claude Code:** planning, trade-off exploration, code and test generation, and checks.
-- **GitHub Copilot CLI:** coding questions, code review and follow-up fixes.
+- **GitHub Copilot CLI:** coding questions, code review and follow-up fixes, prompted by
+  me. In reviews I asked it to challenge the code, not to confirm it: to look for failure
+  paths, races and stale state. I then checked each finding against the code myself.
+  Where this log says "developer review", it means this review: mine, done with Copilot
+  CLI as a challenger.
 - **Claude in a separate fresh-context session:** a second code review without the
   earlier conversation.
 
@@ -45,8 +49,8 @@ meant to be considered together in a feature PR, adding an integration-level rev
 | Slice 5 | Console UI (list, form with manufacturer dropdown, delete); `useEditPage` composable with the manufacturer page moved onto it; table scrolling on narrow screens; 10 new frontend tests; interviewed the developer on shared page logic, units-sold input and dropdown labels | Made each of those choices; committed (`99e331c`) |
 | Slice 6 | Server-side search, filter and whitelisted sort on both lists; URL-synced search box, manufacturer filter and sortable headers; 12 API and 11 frontend tests; interviewed the developer on search scope, manufacturer filter, where the whitelist lives and UI behaviour | Made each of those choices; found two silent failures on the console list (invalid filter value, failed filter load); committed (`b664bbc`) |
 | Slice 7 | Map endpoint with console counts, Leaflet map page with fitted view, popups linking to the filtered console list, 2 API and 4 frontend tests; interviewed the developer on the count query, popup content, initial view and test scope | Asked why the projection count was recommended before choosing it; committed (`d6ebcfc`) |
-| Slice 8 | README features, API table, key decisions, known limitations and prioritised next steps; this summary; fresh-clone run-through against an empty database | Chose the README depth, next-steps format, run-through method and summary style; asked for the decision-patterns review and the note on accepted recommendations; reviewed |
-| Final review | Reviewed the code against SOLID and scalability; a fresh-context session walked me through the code | Ran a final review of all slices before submitting; chose which findings to fix and which to document (the last five rows of the corrections table) |
+| Slice 8 | README features, API table, key decisions, known limitations and prioritised next steps; this summary; fresh-clone run-through against an empty database | Chose the README depth, next-steps format, run-through method and summary style; asked for the decision-patterns review and the note on accepted recommendations; reviewed and committed (`2cc1db5`) |
+| Final review | Reviewed the code against SOLID and scalability; a fresh-context session walked me through the code | Ran a final review of all slices before submitting; chose which findings to fix and which to document (the last five rows of the corrections table); committed (`e59680a`) |
 
 ## Corrections and redirections
 
@@ -115,4 +119,4 @@ meant to be considered together in a feature PR, adding an integration-level rev
 | 6 | 33 API tests (search trims and ignores case, `_` matched literally, filter + sort order, unknown `sort`/`dir`/bad `manufacturerId`/long search → field-keyed 400); 35 frontend tests, lint, type-check, build; in the browser: header sort toggling with URL, debounced search, manufacturer filter and empty state, reload keeps state, back restores search, `?sort=bogus` shows the API message, phone width; after review fixes, 37 frontend tests, with both new page tests checked to fail against the previous behaviour | Reviewed and committed |
 | 7 | 35 API tests (counts incl. zero, count follows a moved console); 41 frontend tests, lint, type-check, build (marker images inlined); SQL log shows one statement with a COUNT subquery; in the browser: four markers with icons, tiles and OSM attribution, popup text, console link routes in-app to the filtered list, map re-renders after nav/back, phone width | Reviewed and committed |
 | 8 | Fresh clone of `d6ebcfc` into an empty folder, new empty DB volume, README steps only: SQL healthy in ~20 s, all migrations and seed applied, UI lists seed data, search and map work, Scalar lists the map endpoint, README test commands pass (35 API, 41 frontend, lint, type-check). Only deviation: Vite took port 5174 because the developer's own Vite held 5173 | Ran the app on my own machine and tested it manually end to end; reviewed the docs |
-| Final review | 38 API tests (3 new for routing 404/405 ProblemDetails, failing before the fix); 45 frontend tests (4 new for the not-found route), lint, type-check; `/consoles/abc` shows "Page not found" in the browser | Pending review |
+| Final review | 38 API tests (3 new for routing 404/405 ProblemDetails, failing before the fix); 45 frontend tests (4 new for the not-found route), lint, type-check; `/consoles/abc` shows "Page not found" in the browser | Reviewed and committed |

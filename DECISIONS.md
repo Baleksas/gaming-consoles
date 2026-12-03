@@ -31,8 +31,10 @@ Looking back over the tables below, a few patterns recur:
   These become worth adding when the need appears: complex or conditional validation
   rules, data shared between pages, or a much larger map UI.
 - **Duplicate rules only where drift is prevented.** Limits live in both DTOs and the
-  database, tied together by shared constants; business rules are not copied into
-  TypeScript. The exception: HTML limits that mirror the API are copied by hand.
+  database. String lengths and year limits share constants; the lat/lng ranges and
+  units sold >= 0 are short literals repeated in the DTO and the CHECK. Business rules
+  are not copied into TypeScript. The exception: HTML limits that mirror the API are
+  copied by hand.
 
 What I'd do differently: my reviews found stale route data, races and silent errors after
 implementation. Next time, I'd ask where asynchronous work or read-then-write checks can
@@ -51,9 +53,9 @@ a concurrency problem.
 | Release year >= manufacturer's founded year: service layer only | Trigger; UDF-based CHECK | SQL Server CHECK constraints cannot reference another table; triggers/UDF checks are fragile and hard to test. Also checked when a manufacturer's founded year is edited. **Concurrency limitation:** simultaneous console writes and founded-year edits can race; accepted for this scope. |
 | FK races map to 409 | Generic 500 | The request was valid when checked but lost a race. |
 | HQ latitude/longitude required on every manufacturer | Optional coordinates | Every manufacturer appears on the map; no nullable handling in the API, UI or map endpoint. Coordinates are entered manually. |
-| Years: static range 1850–2100 (DTO + CHECK); no future years (service) | Static range only; CHECK using `GETDATE()` | A CHECK with `GETDATE()` is non-deterministic and only evaluated on write. Same rule will apply to console release year. |
+| Years: static range 1850–2100 (DTO + CHECK); no future years (service) | Static range only; CHECK using `GETDATE()` | A CHECK with `GETDATE()` is non-deterministic and only evaluated on write. The same rules apply to console release year. |
 | Country stored as free text | ISO 3166 code | Display only; nothing filters or groups by country. |
-| Text inputs trimmed in the service; whitespace-only rejected | Store as sent | Stops `" Sega"` and `"Sega"` becoming different manufacturers. |
+| Text inputs trimmed in the service; whitespace-only rejected; name uniqueness ignores case (SQL Server's default collation) | Store as sent | Stops `" Sega"`, `"Sega"` and `"sega"` becoming different manufacturers. |
 | Console fields: name, manufacturer, release year, units sold only | Adding a type (home/handheld) | Covers every rule in the brief; more is speculative. |
 | Units sold: exact count (`bigint`), required, >= 0 | Optional (unknown); millions as decimal | Plain integer sorting and maths. Seed figures are rounded published numbers. |
 | Release year = first release in any region | North American release | One unambiguous rule; consistent with mixed regional names (NES, Mega Drive). |
@@ -93,7 +95,7 @@ a concurrency problem.
 | Map: Leaflet 1.9 used directly with OpenStreetMap tiles | `@vue-leaflet/vue-leaflet`; MapLibre GL; Mapbox / Google Maps | No API keys or billing; one small component avoids depending on a wrapper with uncertain maintenance. Mapbox/Google need keys. |
 | Vite dev proxy for `/api` | CORS on the API | Same-origin in development; no CORS configuration. |
 | Tooling: TypeScript, Vue Router, ESLint, Prettier, Vitest | No Vitest; no lint tooling | Chosen by the developer to allow unit tests of frontend logic. |
-| No Pinia, no UI component library, hand-written DTO types | Pinia; component kit; OpenAPI client generation (e.g. Orval) | Not needed at this size: about four types and a dozen functions. Orval was reconsidered in slice 3 and deferred to next steps: it would not fix error-key casing (runtime data), adds a generation step, and .NET 10's OpenAPI describes numbers as integer-or-string, which needs extra configuration. |
+| No Pinia, no UI component library, hand-written DTO types | Pinia; component kit; OpenAPI client generation (e.g. Orval) | Not needed at this size: about seven types and a dozen functions. Orval was reconsidered in slice 3 and deferred to next steps: it would not fix error-key casing (runtime data), adds a generation step, and .NET 10's OpenAPI describes numbers as integer-or-string, which needs extra configuration. |
 | Validation error keys are camelCase JSON names, fixed in the API | Normalise keys in the frontend | The contract is consistent for any client, not just this UI. |
 | Browser validation via HTML attributes only; API is the source of truth | Server only; full TypeScript re-implementation | Instant feedback for shape errors without duplicating business rules that could drift. |
 | Hand-written CSS | Pico.css (classless) | No dependency; a plain look is enough for the brief. |
@@ -106,7 +108,7 @@ a concurrency problem.
 | Units sold: exact integer input, thousands separators in the list only | Formatted input; input in millions | The API stores an exact count; a plain number input keeps native validation and avoids parsing locale-formatted text. |
 | Manufacturer dropdown shows "Name (founded YYYY)" | Name only | Makes the release-year rule visible before submitting without duplicating it in TypeScript. |
 | An address that matches no page (e.g. `/consoles/abc`) shows a "Page not found" page | Leave Vue Router's blank page | A blank page looks broken; the page links back to the lists. |
-| Frontend tests: logic unit tests + one component test per form | Logic only; none | Covers the error mapping and the form contract (payload, error display) cheaply. |
+| Frontend tests: logic unit tests + one component test per form, plus page and router tests for bugs found in review | Logic only; none | Covers the error mapping and the form contract (payload, error display) cheaply; each fixed bug keeps a test. |
 
 ## Environment and tooling
 
@@ -117,7 +119,7 @@ a concurrency problem.
 | SQL Server `2022-latest` image | `2025-latest` | Most proven with EF Core; no 2025 features needed. Runs under Rosetta on Apple Silicon. |
 | Docker Desktop | OrbStack; Colima | What most reviewers have. |
 | Fixed, documented dev-only SA password committed | `.env` + user-secrets | Zero setup for the reviewer; never reused elsewhere. |
-| Exact package versions; `dotnet-ef` as a repo-local tool | Floating versions; global tool | Reproducible restores and tooling. |
+| Exact NuGet versions; npm versions locked by `package-lock.json`; `dotnet-ef` as a repo-local tool | Floating versions; global tool | Reproducible restores and tooling. |
 | API on plain HTTP locally (port 5080) | HTTPS dev certificate | Simpler proxy setup; local only. |
 
 ## Testing

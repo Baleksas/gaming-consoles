@@ -4,7 +4,7 @@ A small full-stack app for managing retro gaming Consoles and Manufacturers, wit
 of manufacturer HQs. Timebox: ~4-5 hours. Priorities: sound decisions, clean and
 pragmatic code, and a repo someone can run in minutes. Not polish or completeness.
 
-The reasoning behind every rule below is in [DECISIONS.md](DECISIONS.md).
+The reasoning behind the most significant rules below is in [DECISIONS.md](DECISIONS.md).
 
 ## Stack (required by the brief)
 
@@ -18,8 +18,8 @@ The reasoning behind every rule below is in [DECISIONS.md](DECISIONS.md).
 
 | Rule | Enforced in | Response |
 |---|---|---|
-| Manufacturer name unique | Service + unique index | 409 |
-| Console name unique per manufacturer | Service + unique index on `(ManufacturerId, Name)` | 409 |
+| Manufacturer name unique (case-insensitive) | Service + unique index | 409 |
+| Console name unique per manufacturer (case-insensitive) | Service + unique index on `(ManufacturerId, Name)` | 409 |
 | Units sold >= 0; lat/lng in range; years within `YearLimits` (1850-2100) | DTO `[Range]` + DB CHECK | 400 |
 | Founded / release year not in the future | Service | 400 |
 | Console release year >= manufacturer's founded year | Service only (a CHECK can't reference another table) | 400 |
@@ -68,7 +68,8 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
    entity (e.g. `Manufacturer.NameMaxLength`) used by both EF config and DTOs.
    Value-type fields are nullable with `[Required]`, so a missing field is a 400, not 0.
 3. **Business rules: service layer.** Text inputs are trimmed before uniqueness checks
-   and saving.
+   and saving. Services read the current date from the injected `TimeProvider`, never
+   `DateTime.UtcNow`, so tests can fix the date.
 4. **Seed data** via `HasData` with fixed IDs: real manufacturers and consoles (NES,
    SNES, Mega Drive, Atari 2600, PlayStation, Dreamcast).
 5. **Migrations** are named after the change (e.g. `AddManufacturerDetails`), never
@@ -125,7 +126,8 @@ containerisation, i18n, geocoding. Listed as next steps in the README.
 - Anything AI-generated is reviewed by me before commit. Notable corrections are logged
   in `AI_LOG.md`.
 - Commit messages: Conventional Commits, `type(scope): imperative summary` (types `feat`,
-  `fix`, `docs`, `test`, `refactor`, `chore`; scopes such as `api`, `ui`, `db`, `infra`).
+  `fix`, `docs`, `test`, `refactor`, `chore`; scopes such as `api`, `ui`, `db`, `infra`,
+  left out when a change spans several areas).
   The body explains why, not what. One commit per slice. Add a `Co-Authored-By` trailer
   when AI wrote code.
 
