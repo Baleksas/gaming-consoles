@@ -17,9 +17,19 @@ Looking back over the tables below, a few patterns recur:
   when that stops being true.
 - **One user at a time.** The FK race is handled, but the cross-table year-rule race and
   lost updates (no `RowVersion`) are accepted. Concurrency is the first next step.
-- **Few dependencies, so more code of our own.** Skipping FluentValidation, Pinia, Respawn
-  and a map wrapper meant writing and testing `Sorting`, `useListQuery` and `useEditPage`
-  ourselves. Worth it at this size, but it is a cost.
+- **Few dependencies.** Each library was left out because the app doesn't need what it
+  is for:
+  - FluentValidation: request checks are simple (required fields, lengths, ranges), and
+    ASP.NET Core's built-in DataAnnotations handle them.
+  - Pinia: no data is shared between pages. Each page loads its own, and list filters live
+    in the URL.
+  - Respawn: tests never need the database reset, because each test creates its own
+    uniquely named data.
+  - A Vue wrapper for Leaflet: the map is one small component, and a wrapper would be one
+    more dependency to keep up to date.
+
+  These become worth adding when the need appears: complex or conditional validation
+  rules, data shared between pages, or a much larger map UI.
 - **Duplicate rules only where drift is prevented.** Limits live in both DTOs and the
   database, tied together by shared constants; business rules are not copied into
   TypeScript. The exception: HTML limits that mirror the API are copied by hand.
@@ -59,7 +69,7 @@ a concurrency problem.
 | DTOs for every request and response; one `*Request` DTO shared by POST and PUT | Exposing entities; separate create/update DTOs | Schema can evolve without breaking the contract; PUT is a full replace, so two identical classes would be noise. |
 | EF configuration with Fluent API only (`IEntityTypeConfiguration<T>`) | Mapping attributes on entities | Keeps persistence concerns in one place per entity, out of the domain model. |
 | Input validation with DataAnnotations on DTOs; domain rules in services | FluentValidation | No extra dependency; integrates with `[ApiController]`; DB-dependent rules belong in services either way. Max lengths are shared entity constants so DTO and EF config cannot drift. |
-| Domain errors as typed exceptions mapped by one global `IExceptionHandler` to ProblemDetails | Result types | Simplest way to get one consistent error contract. |
+| Services report rule failures by throwing our own exceptions (not found, conflict, validation); one global handler turns them into ProblemDetails | Returning a result object (success or error) from each service method; services returning HTTP results directly | One handler gives every error the same shape, and no controller can forget to handle an error. The downsides: you can't see from a method's signature which errors it can throw, and throwing is slow. Speed would only matter at thousands of errors a second, which won't happen here. |
 | Service-level 400s use field-keyed `ValidationProblemDetails` | Plain ProblemDetails | Same shape as DataAnnotations errors: the UI has one code path and can show messages next to fields. |
 | Status codes: 201 + Location, 204 update/delete, 400 validation, 404, 409 conflict | – | Standard REST semantics. Unknown `manufacturerId` in a console body is 400 (404 is for the URL resource). A founded-year edit that would invalidate consoles is 409 (valid alone, conflicts with existing data). |
 | Server-side search and sort; sort column whitelisted; unknown column returns 400 | Client-side filtering; silent fallback to default sort | Scales better, avoids unsafe dynamic sorting; a silent fallback hides client bugs. |
@@ -71,6 +81,10 @@ a concurrency problem.
 | Map counts via a `m.Consoles.Count()` projection | Explicit LEFT JOIN + GROUP BY in LINQ; two queries joined in memory | One SQL statement with a correlated COUNT (checked in the SQL log), which SQL Server plans like a join + aggregate. Zero counts need no null handling; GROUP BY in LINQ is more code for the same plan, and two queries add a round trip. Earlier wording said "grouped query"; the intent was no N+1. |
 | OpenAPI document + Scalar UI, Development only | `.http` file only; Swashbuckle | Browsable API for reviewers with one small package; Swashbuckle is no longer in the templates. |
 | One API project with folders; services use `DbContext` directly | Clean Architecture projects; repository/unit of work | Layers and repositories over EF are ceremony at this size. |
+| No interfaces for services: controllers get `ConsoleService` itself through dependency injection, not an `IConsoleService` | An interface for every service (the dependency inversion principle from SOLID) | An interface is useful when you need to swap the real class for another one: a fake in unit tests, or a second implementation. Neither happens here. Tests run the real API against a real database, and each service has one implementation. Interfaces wouldn't make the app faster or let it handle more data; they would only add a file per service. If a swap is ever needed, adding the interface then is quick, and the IDE does most of it. |
+| Build DTOs inside the database query (a projection with `Select`) only when the query needs it: data from another table, a calculated value such as a count, or a few columns of a wide table. Otherwise load the row and convert it with `From` | Project every query, for consistency | Consoles project because they need the manufacturer's name from another table, and the map projects because it needs a count. A manufacturer DTO is its whole row from one table, so both approaches send the same SQL and `From` is easier to read. I tried projecting manufacturers too in the final review, then went back to `From`: the extra code bought consistency but nothing else. The rule is in CLAUDE.md. |
+| Services get the current year from an injected clock (`TimeProvider`) | Calling `DateTime.UtcNow` directly | This is the standard .NET approach since .NET 8. A test can swap in a fixed date (for example New Year's Eve) without changing the services. |
+| A URL that doesn't exist (404) or the wrong HTTP method (405) also returns ProblemDetails, via `UseStatusCodePages` | Leave those responses with an empty body | These errors happen before any controller runs, so our error handler never sees them. Without this, the API would break its own rule that every error has the same shape. |
 
 ## Frontend
 
@@ -91,6 +105,7 @@ a concurrency problem.
 | Map tests: popup builder unit tests; Leaflet rendering checked in the browser | Mounting real Leaflet in jsdom | jsdom has no layout, so a mounted-map test would be brittle for little gain. |
 | Units sold: exact integer input, thousands separators in the list only | Formatted input; input in millions | The API stores an exact count; a plain number input keeps native validation and avoids parsing locale-formatted text. |
 | Manufacturer dropdown shows "Name (founded YYYY)" | Name only | Makes the release-year rule visible before submitting without duplicating it in TypeScript. |
+| An address that matches no page (e.g. `/consoles/abc`) shows a "Page not found" page | Leave Vue Router's blank page | A blank page looks broken; the page links back to the lists. |
 | Frontend tests: logic unit tests + one component test per form | Logic only; none | Covers the error mapping and the form contract (payload, error display) cheaply. |
 
 ## Environment and tooling

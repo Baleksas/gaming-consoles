@@ -99,7 +99,8 @@ Full reasoning and the alternatives considered: [DECISIONS.md](DECISIONS.md).
 - The release-year vs founded-year rule spans two tables and is checked in the service,
   so a console write and a founded-year edit happening at the same moment can race.
 - Edits are last-write-wins: there is no optimistic concurrency (`RowVersion`).
-- Lists return every row: no pagination.
+- Lists return every row: no pagination. The console form and filter also load every
+  manufacturer for their dropdowns.
 - Search uses `LIKE '%…%'`, which can't use an index. Fine at this size.
 - HQ coordinates are entered by hand (no geocoding).
 - Map tiles come from the public OpenStreetMap servers, which suit development, not
@@ -116,7 +117,8 @@ In rough priority order:
    manufacturer).
 2. **Authentication** for the write endpoints.
 3. **Pagination** on both lists. Search and sort are already server-side, so this means
-   adding `page`/`pageSize` and a total count.
+   adding `page`/`pageSize` and a total count. The manufacturer dropdowns become a
+   searchable picker that returns a limited number of matches.
 4. **CI:** run `dotnet test` (needs Docker on the runner) and the frontend lint,
    type-check and tests on every push.
 5. **Full-stack containerisation:** API and built UI in `docker compose` for a

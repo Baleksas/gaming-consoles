@@ -6,7 +6,7 @@ using Console = RetroConsoles.Api.Domain.Console;
 
 namespace RetroConsoles.Api.Services;
 
-public class ConsoleService(AppDbContext db)
+public class ConsoleService(AppDbContext db, TimeProvider time)
 {
     // Keys are ConsoleDto's JSON names.
     private static readonly Dictionary<string, Sorting.SortColumn<Console>> SortColumns = new()
@@ -85,7 +85,7 @@ public class ConsoleService(AppDbContext db)
             ?? throw new DomainValidationException(
                 nameof(ConsoleRequest.ManufacturerId), $"Manufacturer {manufacturerId} does not exist.");
 
-        if (releaseYear > DateTime.UtcNow.Year)
+        if (releaseYear > time.GetUtcNow().Year)
         {
             throw new DomainValidationException(
                 nameof(ConsoleRequest.ReleaseYear), "Release year cannot be in the future.");

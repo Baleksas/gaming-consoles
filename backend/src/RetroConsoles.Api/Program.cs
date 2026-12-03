@@ -21,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("RetroConsoles"),
         sql => sql.EnableRetryOnFailure()));
 
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ManufacturerService>();
 builder.Services.AddScoped<ConsoleService>();
 builder.Services.AddScoped<MapService>();
@@ -28,6 +29,8 @@ builder.Services.AddScoped<MapService>();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+// Routing errors (unmatched route 404, wrong method 405) have no body; this writes ProblemDetails.
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {

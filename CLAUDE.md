@@ -53,6 +53,9 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 - The map has its own endpoint (`GET /api/map/manufacturers`) and DTO, with console
   counts from one SQL query (no N+1): a `Consoles.Count()` projection. The UI never
   hardcodes map data.
+- Build response DTOs inside the query (an `Expression` passed to `Select`) only when
+  the query needs another table, a calculated value such as a count, or a few columns of
+  a wide table. Otherwise load the entity and map it with a `From` method.
 
 ## Entity configuration and validation
 

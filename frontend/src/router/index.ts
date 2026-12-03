@@ -4,6 +4,7 @@ import ConsolesListPage from '@/pages/ConsolesListPage.vue'
 import ManufacturerEditPage from '@/pages/ManufacturerEditPage.vue'
 import ManufacturersListPage from '@/pages/ManufacturersListPage.vue'
 import MapPage from '@/pages/MapPage.vue'
+import NotFoundPage from '@/pages/NotFoundPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -26,6 +27,8 @@ const router = createRouter({
       component: ManufacturerEditPage,
       props: (route) => ({ id: Number(route.params.id) }),
     },
+    // Anything unmatched, e.g. /consoles/abc, instead of a blank page.
+    { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundPage },
   ],
 })
 

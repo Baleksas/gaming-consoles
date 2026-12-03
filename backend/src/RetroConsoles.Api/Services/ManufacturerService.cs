@@ -6,7 +6,7 @@ using RetroConsoles.Api.Errors;
 
 namespace RetroConsoles.Api.Services;
 
-public class ManufacturerService(AppDbContext db)
+public class ManufacturerService(AppDbContext db, TimeProvider time)
 {
     // Keys are ManufacturerDto's JSON names.
     private static readonly Dictionary<string, Sorting.SortColumn<Manufacturer>> SortColumns = new()
@@ -92,7 +92,7 @@ public class ManufacturerService(AppDbContext db)
         var name = request.Name.Trim();
         var foundedYear = request.FoundedYear!.Value;
 
-        if (foundedYear > DateTime.UtcNow.Year)
+        if (foundedYear > time.GetUtcNow().Year)
         {
             throw new DomainValidationException(
                 nameof(ManufacturerRequest.FoundedYear), "Founded year cannot be in the future.");
