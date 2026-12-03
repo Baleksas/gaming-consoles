@@ -1,6 +1,6 @@
 # Retro Consoles: take-home exercise
 
-A small full-stack app for managing retro gaming Consoles and Manufacturers, with a map
+A small full-stack app for managing retro gaming consoles and manufacturers, with a map
 of manufacturer HQs. Timebox: ~4-5 hours. Priorities: sound decisions, clean and
 pragmatic code, and a repo someone can run in minutes. Not polish or completeness.
 
@@ -80,9 +80,9 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 - Pages own API calls and loading/error state; forms are presentational
   (`initialValues` + `fieldErrors` props, `submit` event). One page and one form serve
   both create and edit.
-- Pages that load from a route param `watch` it with `{ immediate: true }` and ignore
-  stale responses via `onCleanup`, not `onMounted` (Vue Router reuses the component).
-  Forms that copy `initialValues` once get `:key` set to the id. Don't key
+- Pages that load from a route param use `watch(…, { immediate: true })`, not
+  `onMounted`, because Vue Router reuses the component. They ignore stale responses with
+  `onCleanup`. Forms that copy `initialValues` once get `:key` set to the id. Don't key
   `<RouterView>` on the full path: it would remount lists on every query-string change.
 - `toFormErrors` (`api/http.ts`) splits API errors into per-field messages and one
   general message.
@@ -110,7 +110,7 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 ## Out of scope
 
 Authentication, pagination, optimistic concurrency (RowVersion), CI/CD, full-stack
-containerisation, i18n, geocoding. Listed as next steps in the README.
+containerisation, i18n, geocoding. The main ones are listed as next steps in the README.
 
 ## Working agreements for AI assistance
 

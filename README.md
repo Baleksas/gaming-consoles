@@ -74,42 +74,43 @@ cd frontend && npm run test:unit -- --run && npm run lint && npm run type-check
 | GET | `/api/map/manufacturers` | HQ coordinates with console counts, from one SQL query |
 
 Errors are ProblemDetails (`application/problem+json`): 400 with field-keyed errors, 404,
-409 for conflicts (duplicate names, deleting a manufacturer that has consoles, a founded
-year that would predate existing consoles, or a manufacturer deleted while one of its
-consoles is being saved). Name uniqueness ignores case: "nintendo" conflicts with
-"Nintendo".
+and 409 for conflicts with existing data.
 
-## Key decisions
+## Assumptions and trade-offs
 
 Full reasoning and the alternatives considered: [DECISIONS.md](DECISIONS.md).
 
-- **Rules in layers:** DataAnnotations on request DTOs for shape, the service layer for
-  business rules, and database constraints (unique indexes, CHECKs, FK `Restrict`) as a
-  backstop. Races that reach the database still return 409, not 500.
-- **One error shape:** every service-level 400 uses the same field-keyed
-  `ValidationProblemDetails` as automatic validation, so the UI has one code path.
+**Assumptions**
+
+- One user at a time and small data (a few dozen rows).
+- A manufacturer that still has consoles can't be deleted (409); the user moves or
+  deletes the consoles first.
+- Names are unique regardless of case: "nintendo" conflicts with "Nintendo".
+- Release year means the first release in any region, and can't be before the
+  manufacturer was founded.
+- Units sold is an exact count, not millions.
+
+**Trade-offs**
+
+- **Rules in layers:** DataAnnotations on request DTOs for required fields, lengths and
+  ranges, the service layer for business rules, and database constraints (unique
+  indexes, CHECKs, FK `Restrict`) as a backstop. If two requests slip past the service
+  checks at the same time, the unique indexes and foreign keys still block bad data, and
+  the API returns 409 instead of 500.
 - **Search and sort on the server,** with a whitelist of sort keys; an unknown key is a
   400 rather than a silent fallback.
 - **Real SQL Server in tests:** integration tests run over HTTP against a Testcontainers
   SQL Server, so constraint and error-code handling is tested for real.
 - **Few dependencies:** controllers, EF Core, Vue Router and Leaflet used directly. No
   state library, UI kit, generated client or map wrapper.
-- **Business rules are not duplicated in TypeScript;** the browser only mirrors static
-  limits (required, lengths, ranges) through HTML attributes.
 
-## Known limitations
+**Limitations**
 
 - The release-year vs founded-year rule spans two tables and is checked in the service,
   so a console write and a founded-year edit happening at the same moment can race.
 - Edits are last-write-wins: there is no optimistic concurrency (`RowVersion`).
 - Lists return every row: no pagination. The console form and filter also load every
   manufacturer for their dropdowns.
-- Search uses `LIKE '%…%'`, which can't use an index. Fine at this size.
-- HQ coordinates are entered by hand (no geocoding).
-- Map tiles come from the public OpenStreetMap servers, which suit development, not
-  heavy production use.
-- Units sold is a `bigint` in the API but a JavaScript `number` in the UI, so values above
-  2^53 would lose precision. No real console comes close.
 
 ## Next steps
 
@@ -126,20 +127,13 @@ In rough priority order:
    type-check and tests on every push.
 5. **Full-stack containerisation:** API and built UI in `docker compose` for a
    one-command run.
-6. **Generated API client** (e.g. Orval) once the contract grows. .NET 10's OpenAPI
-   describes numbers as integer-or-string, which needs schema configuration first.
-7. **Geocoding** HQ addresses instead of typing coordinates.
-8. **i18n** of UI text.
-9. Upgrade `@vue/test-utils` when its dependency chain (`js-beautify` → `glob`,
-   `minimatch`) clears the current moderate `npm audit` warnings. They are dev-only; the
-   runtime dependencies audit clean.
 
-## How this was built
+## How I used AI
 
 I used Claude Code as an architect and sounding board: to challenge assumptions, grill me
 on trade-offs, and point out where a simple solution might become a bottleneck. I kept a
-decision journal as I went, both to reflect on my choices and to revisit them as the code
-evolved.
+decision journal ([DECISIONS.md](DECISIONS.md)) as I went, both to reflect on my
+choices and to revisit them as the code evolved.
 
 I used GitHub Copilot CLI for coding questions and reviews—a patient senior dev after a
 morning's coffee, whom I could ask the basic questions without worrying about looking
@@ -150,5 +144,19 @@ I worked in small vertical slices, reviewing each before moving on. In larger pr
 those slices go on a feature branch for one feature PR: slice reviews catch local
 mistakes, and the full PR is another chance to catch integration issues. AI tools change
 quickly, so I keep learning how to use them while staying responsible for the judgment
-and final code. [AI_LOG.md](AI_LOG.md) records selected corrections and verification;
+and final code.
+
+What I verified or changed myself:
+
+- I reviewed every slice before committing it and ran the app end to end on my machine.
+- Edit pages loaded data once on mount, so moving between records showed stale values.
+  They now reload when the route ID changes, with a test.
+- Saving a console while its manufacturer was being deleted returned 500. It now
+  returns 409.
+- Two silent failures on the console list: an invalid filter value showed the full list,
+  and a failed filter load showed nothing. Both now show an error.
+- Unknown URLs and wrong HTTP methods returned empty error bodies. They now return
+  ProblemDetails like every other error.
+
+[AI_LOG.md](AI_LOG.md) records the other corrections and how each slice was verified;
 [DECISIONS.md](DECISIONS.md) captures the trade-offs.
