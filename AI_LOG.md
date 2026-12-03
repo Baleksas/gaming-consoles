@@ -3,16 +3,33 @@
 How AI was used on this project, what it contributed, where it was corrected, and how its
 output was verified.
 
+## Summary
+
+Claude Code helped draft the plan and implement most of the code, tests and docs. I used
+it as an architecture sounding board: to challenge assumptions, compare trade-offs and
+surface possible bottlenecks. I recorded key decisions in [DECISIONS.md](DECISIONS.md)
+and revisited them as implementation exposed new constraints. For most planning decisions
+I accepted the recommended option after weighing the trade-offs, and asked for the
+reasoning where I wasn't convinced. Most of my pushback came in reviewing the code, where
+I found the failure paths listed under corrections below.
+
+Builds, lint, integration tests against SQL Server, frontend tests and browser checks
+were used across the slices. The log distinguishes checks run by AI from developer
+review and records selected corrections rather than every interaction.
+
 ## Tools
 
-- **Claude Code** (Claude Opus 5.5) in the Claude desktop app: planning, code generation,
-  running builds and checks, browser verification of the UI.
+- **Claude Code:** planning, trade-off exploration, code and test generation, and checks.
+- **GitHub Copilot CLI:** coding questions, code review and follow-up fixes.
+- **Claude in a separate fresh-context session:** a second code review without the
+  earlier conversation.
 
 ## Working agreement
 
 The AI works in small vertical slices and stops after each one. It presents options with
 a recommendation for open decisions and does not choose for the developer. Everything it
-produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md)).
+produces is reviewed before commit (see [CLAUDE.md](CLAUDE.md)). The slices are also
+meant to be considered together in a feature PR, adding an integration-level review.
 
 ## Contributions
 
@@ -27,7 +44,8 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | Slice 4 | Console model, CRUD API, cross-entity rules (delete blocked, founded-year edit, release year vs founded year, moving consoles), seed consoles, 13 new integration tests; interviewed the developer on units sold, fields, release-year meaning and moving consoles | Made each of those choices; found the FK race; committed (`8b7f050`) |
 | Slice 5 | Console UI (list, form with manufacturer dropdown, delete); `useEditPage` composable with the manufacturer page moved onto it; table scrolling on narrow screens; 10 new frontend tests; interviewed the developer on shared page logic, units-sold input and dropdown labels | Made each of those choices; committed (`99e331c`) |
 | Slice 6 | Server-side search, filter and whitelisted sort on both lists; URL-synced search box, manufacturer filter and sortable headers; 12 API and 11 frontend tests; interviewed the developer on search scope, manufacturer filter, where the whitelist lives and UI behaviour | Made each of those choices; found two silent failures on the console list (invalid filter value, failed filter load); committed (`b664bbc`) |
-| Slice 7 | Map endpoint with console counts, Leaflet map page with fitted view, popups linking to the filtered console list, 2 API and 4 frontend tests; interviewed the developer on the count query, popup content, initial view and test scope | Asked why the projection count was recommended before choosing it; review pending |
+| Slice 7 | Map endpoint with console counts, Leaflet map page with fitted view, popups linking to the filtered console list, 2 API and 4 frontend tests; interviewed the developer on the count query, popup content, initial view and test scope | Asked why the projection count was recommended before choosing it; committed (`d6ebcfc`) |
+| Slice 8 | README features, API table, key decisions, known limitations and prioritised next steps; this summary; fresh-clone run-through against an empty database | Chose the README depth, next-steps format, run-through method and summary style; asked for the decision-patterns review and the note on accepted recommendations; reviewed |
 
 ## Corrections and redirections
 
@@ -64,8 +82,6 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
   self-review before running and removed (seed data checked manually instead).
 
 - A Vitest mock without type parameters failed oxlint; fixed.
-- The first SQL Server image pull happened with the disk almost full; the container then
-  failed with "sqlservr.sfp is invalid". The image was deleted and re-pulled.
 - A `[Produces("application/json")]` attribute on the controller made automatic
   validation 400s return `application/json` instead of `application/problem+json`. Caught
   by an integration test; attribute removed and the rule added to CLAUDE.md.
@@ -91,4 +107,5 @@ produces is reviewed by the developer before commit (see [CLAUDE.md](CLAUDE.md))
 | 4 | 21 API integration tests; `AddConsoles` applied to the dev database; manual checks on seed data: console list, delete Nintendo → 409, Sega founded 1990 → 409 naming Mega Drive, NES release 1850 → 400 `releaseYear`, unknown manufacturer → 400 `manufacturerId` | Reviewed and committed |
 | 5 | 24 frontend tests (manufacturer page test unchanged after the refactor), lint, type-check, build; in the browser: console list with formatted units, empty manufacturer blocked natively, release year before founded year → field error, create, move to another manufacturer, delete; delete Nintendo → 409 message; no horizontal page scroll at phone width | Reviewed and committed |
 | 6 | 33 API tests (search trims and ignores case, `_` matched literally, filter + sort order, unknown `sort`/`dir`/bad `manufacturerId`/long search → field-keyed 400); 35 frontend tests, lint, type-check, build; in the browser: header sort toggling with URL, debounced search, manufacturer filter and empty state, reload keeps state, back restores search, `?sort=bogus` shows the API message, phone width; after review fixes, 37 frontend tests, with both new page tests checked to fail against the previous behaviour | Reviewed and committed |
-| 7 | 35 API tests (counts incl. zero, count follows a moved console); 41 frontend tests, lint, type-check, build (marker images inlined); SQL log shows one statement with a COUNT subquery; in the browser: four markers with icons, tiles and OSM attribution, popup text, console link routes in-app to the filtered list, map re-renders after nav/back, phone width | Pending review |
+| 7 | 35 API tests (counts incl. zero, count follows a moved console); 41 frontend tests, lint, type-check, build (marker images inlined); SQL log shows one statement with a COUNT subquery; in the browser: four markers with icons, tiles and OSM attribution, popup text, console link routes in-app to the filtered list, map re-renders after nav/back, phone width | Reviewed and committed |
+| 8 | Fresh clone of `d6ebcfc` into an empty folder, new empty DB volume, README steps only: SQL healthy in ~20 s, all migrations and seed applied, UI lists seed data, search and map work, Scalar lists the map endpoint, README test commands pass (35 API, 41 frontend, lint, type-check). Only deviation: Vite took port 5174 because the developer's own Vite held 5173 | Ran the app on my own machine and tested it manually end to end; reviewed the docs |

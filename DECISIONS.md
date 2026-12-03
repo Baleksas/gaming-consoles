@@ -3,6 +3,34 @@
 Technical and architectural decisions, the alternatives considered, and why. Coding
 conventions that follow from these live in [CLAUDE.md](CLAUDE.md).
 
+## Patterns and assumptions
+
+Looking back over the tables below, a few patterns recur:
+
+- **Make failures explicit.** Deleting a manufacturer with consoles returns 409 instead
+  of cascading. An unknown sort key returns 400 instead of silently using a default. A
+  foreign-key race returns 409 instead of 500. The two bugs found in the Slice 6 review
+  were also silent failures.
+- **Scope automatic changes.** Migrations run automatically only in Development.
+- **Small data, one client.** "At this size" justifies no pagination, `LIKE` search,
+  free-text country and hand-written API types. The README's next steps cover what changes
+  when that stops being true.
+- **One user at a time.** The FK race is handled, but the cross-table year-rule race and
+  lost updates (no `RowVersion`) are accepted. Concurrency is the first next step.
+- **Few dependencies, so more code of our own.** Skipping FluentValidation, Pinia, Respawn
+  and a map wrapper meant writing and testing `Sorting`, `useListQuery` and `useEditPage`
+  ourselves. Worth it at this size, but it is a cost.
+- **Duplicate rules only where drift is prevented.** Limits live in both DTOs and the
+  database, tied together by shared constants; business rules are not copied into
+  TypeScript. The exception: HTML limits that mirror the API are copied by hand.
+
+What I'd do differently: my reviews found stale route data, races and silent errors after
+implementation. Next time, I'd ask where asynchronous work or read-then-write checks can
+realistically race, and decide up front how stale results and failed dependencies should
+behave. Relevant cases can become acceptance criteria without treating every operation as
+a concurrency problem.
+[AI_LOG.md](AI_LOG.md) records where I changed course.
+
 ## Domain and data
 
 | Decision | Alternatives considered | Reasoning |

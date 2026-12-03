@@ -116,6 +116,9 @@ containerisation, i18n, geocoding. Listed as next steps in the README.
   recommendation. Don't choose for me.
 - Prefer boring, idiomatic code over clever abstractions. No speculative features.
 - Briefly explain non-obvious trade-offs when you make them.
+- For asynchronous or read-check-write flows, consider realistic races and stale results.
+  Raise relevant cases and their scope before coding; don't add concurrency machinery
+  speculatively.
 - Anything AI-generated is reviewed by me before commit. Notable corrections are logged
   in `AI_LOG.md`.
 - Commit messages: Conventional Commits, `type(scope): imperative summary` (types `feat`,
