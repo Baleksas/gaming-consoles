@@ -7,11 +7,23 @@ map of manufacturer headquarters.
 - **Backend:** ASP.NET Core 10 Web API + EF Core 10 (`backend/`)
 - **Database:** SQL Server 2022 in Docker (`docker-compose.yml`)
 
+![Consoles list, sorted by units sold](docs/screenshots/consoles.jpg)
+
+![Map of manufacturer headquarters with a popup open](docs/screenshots/map.jpg)
+
+## Documents in this repo
+
+- **README.md** (this file): what the app does, how to run it, trade-offs, AI usage.
+- [DECISIONS.md](DECISIONS.md): why things are built the way they are, and the
+  alternatives considered.
+- [AI_LOG.md](AI_LOG.md): what AI did on each slice, and where I corrected it.
+- [CLAUDE.md](CLAUDE.md): the working rules and conventions the AI followed.
+
 ## Features
 
 - Manufacturers and consoles: list, create, edit, delete, with validation and business
-  rules enforced by the API. Errors show next to the relevant form field, or above the
-  form for conflicts such as a duplicate name.
+  rules enforced by the API (see [Domain rules](#domain-rules)). Errors show next to the
+  relevant form field, or above the form for conflicts such as a duplicate name.
 - Server-side search and sorting on both lists, plus a manufacturer filter for consoles.
   The list state lives in the URL, so refresh, back and shared links keep it.
 - A map of manufacturer headquarters (Leaflet + OpenStreetMap). Each popup shows the
@@ -19,13 +31,45 @@ map of manufacturer headquarters.
 - Seed data: Nintendo, Sega, Sony, Atari; NES, SNES, Mega Drive, Dreamcast, PlayStation,
   Atari 2600.
 
+## Domain rules
+
+| Rule | Enforced in | Response |
+|---|---|---|
+| Manufacturer name unique (case-insensitive) | Service + unique index | 409 |
+| Console name unique per manufacturer (case-insensitive) | Service + unique index | 409 |
+| Units sold >= 0; lat/lng in range; years between 1850 and 2100 | Request DTO + DB CHECK | 400 |
+| Founded / release year not in the future | Service | 400 |
+| Console release year >= manufacturer's founded year | Service | 400 |
+| Editing a founded year must not invalidate existing consoles | Service | 409 |
+| Manufacturer must exist when saving a console | Service | 400 |
+| Manufacturer with consoles cannot be deleted | Service + FK `Restrict` | 409 |
+
+The delete rule is required by the brief. The rest go beyond its examples.
+
+## Code tour
+
+Where to start reading:
+
+- **Backend** (`backend/src/RetroConsoles.Api/`): `Controllers/` (thin HTTP layer) →
+  `Services/` (business rules, search and sort) → `Data/Configurations/` (constraints and
+  indexes) and `Data/SeedData.cs` → `Errors/DomainExceptionHandler.cs` (exceptions to
+  ProblemDetails). Request and response DTOs are in `Contracts/`.
+- **Frontend** (`frontend/src/`): `pages/` (own API calls and loading/error state) →
+  `composables/useListQuery.ts` and `useEditPage.ts` (list state in the URL; create/edit
+  load and save) → `components/` (presentational forms and the map) → `api/http.ts`
+  (maps API errors to form fields).
+- **Tests:** `backend/tests/RetroConsoles.Api.Tests/` (HTTP integration tests against a
+  real SQL Server) and `frontend/src/**/__tests__/`.
+
 ## Prerequisites
 
 | Tool | Version | Notes |
 |---|---|---|
-| Docker Desktop | recent | On Apple Silicon, enable *Settings → General → Use Rosetta for x86_64/amd64 emulation*; SQL Server has no arm64 image. |
+| Docker Desktop | recent | Apple Silicon: SQL Server needs Rosetta emulation (on by default). |
 | .NET SDK | 10.0.100+ | Pinned in `global.json` at the repository root. |
 | Node.js | 24 LTS | `frontend/.nvmrc`; with nvm run `nvm use` in `frontend/`. |
+
+Tested on macOS; should also work on Windows (Docker Desktop with WSL 2) and Linux.
 
 ## Run it
 
@@ -78,39 +122,37 @@ and 409 for conflicts with existing data.
 
 ## Assumptions and trade-offs
 
-Full reasoning and the alternatives considered: [DECISIONS.md](DECISIONS.md).
+The short version is below. [DECISIONS.md](DECISIONS.md) has the full reasoning and the
+alternatives I considered.
 
-**Assumptions**
+### Assumptions
 
-- One user at a time and small data (a few dozen rows).
-- A manufacturer that still has consoles can't be deleted (409); the user moves or
-  deletes the consoles first.
-- Names are unique regardless of case: "nintendo" conflicts with "Nintendo".
-- Release year means the first release in any region, and can't be before the
-  manufacturer was founded.
-- Units sold is an exact count, not millions.
+- One person uses the app at a time, and there are only a few dozen rows.
+- Names are unique regardless of case, so "nintendo" clashes with "Nintendo".
+- A console's release year is its first release anywhere in the world. It can't be
+  earlier than the year its manufacturer was founded.
+- Units sold is an exact number (61,910,000), not "61.9 million".
 
-**Trade-offs**
+### Trade-offs
 
-- **Rules in layers:** DataAnnotations on request DTOs for required fields, lengths and
-  ranges, the service layer for business rules, and database constraints (unique
-  indexes, CHECKs, FK `Restrict`) as a backstop. If two requests slip past the service
-  checks at the same time, the unique indexes and foreign keys still block bad data, and
-  the API returns 409 instead of 500.
-- **Search and sort on the server,** with a whitelist of sort keys; an unknown key is a
-  400 rather than a silent fallback.
-- **Real SQL Server in tests:** integration tests run over HTTP against a Testcontainers
-  SQL Server, so constraint and error-code handling is tested for real.
-- **Few dependencies:** controllers, EF Core, Vue Router and Leaflet used directly. No
-  state library, UI kit, generated client or map wrapper.
+- **Rules live in both the API and the database.** That's more code to keep in sync,
+  but the API gives clear, per-field errors and the database blocks bad data even when
+  requests race.
+- **Search and sorting happen on the server.** Each search or sort calls the API
+  instead of filtering in the browser, but pagination can be added later without
+  rewriting either.
+- **Tests use a real SQL Server.** They're slower and need Docker, but constraint
+  errors are tested for real, not against an in-memory fake.
+- **Few dependencies.** Some things are written by hand, such as the API types, but
+  there's less to learn and maintain.
 
-**Limitations**
+### Known limitations
 
-- The release-year vs founded-year rule spans two tables and is checked in the service,
-  so a console write and a founded-year edit happening at the same moment can race.
-- Edits are last-write-wins: there is no optimistic concurrency (`RowVersion`).
-- Lists return every row: no pagination. The console form and filter also load every
-  manufacturer for their dropdowns.
+- The "release year can't be before founding" rule spans two tables, so code checks
+  it, not the database. Two edits at exactly the same moment could slip past it.
+- If two people edit the same record, the last save wins. Nothing detects the conflict.
+- Lists return every row (no pagination), and the console form loads every manufacturer
+  into its dropdown.
 
 ## Next steps
 
@@ -130,14 +172,14 @@ In rough priority order:
 
 ## How I used AI
 
-I used Claude Code as an architect and sounding board: to challenge assumptions, grill me
-on trade-offs, and point out where a simple solution might become a bottleneck. I kept a
-decision journal ([DECISIONS.md](DECISIONS.md)) as I went, both to reflect on my
-choices and to revisit them as the code evolved.
+Claude Code planned and wrote most of the code, tests and docs, in small slices that I
+reviewed before each commit. I also used it as an architect and sounding board: to
+challenge assumptions, grill me on trade-offs, and point out where a simple solution
+might become a bottleneck. I kept a decision journal ([DECISIONS.md](DECISIONS.md)) as I
+went, both to reflect on my choices and to revisit them as the code evolved.
 
-I used GitHub Copilot CLI for coding questions and reviews—a patient senior dev after a
-morning's coffee, whom I could ask the basic questions without worrying about looking
-stupid. I also used a separate Claude model, without the earlier conversation, to review
+I used GitHub Copilot CLI for coding questions and for reviews, where I asked it to
+challenge the code rather than confirm it. I also used a separate Claude model, without the earlier conversation, to review
 the code and reduce anchoring; I checked its findings against the requirements and code.
 
 I worked in small vertical slices, reviewing each before moving on. In larger projects,
