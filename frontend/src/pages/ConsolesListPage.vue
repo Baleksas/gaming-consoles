@@ -127,7 +127,14 @@ async function remove(item: ConsoleDto) {
       <tbody>
         <tr v-for="item in consoles" :key="item.id">
           <td>{{ item.name }}</td>
-          <td>{{ item.manufacturerName }}</td>
+          <td>
+            <!-- Filters this list to the manufacturer, keeping the current search and sort. -->
+            <RouterLink
+              :to="{ query: { ...$route.query, manufacturerId: String(item.manufacturerId) } }"
+            >
+              {{ item.manufacturerName }}
+            </RouterLink>
+          </td>
           <td>{{ item.releaseYear }}</td>
           <td class="numeric">{{ unitsFormat.format(item.unitsSold) }}</td>
           <td class="actions">

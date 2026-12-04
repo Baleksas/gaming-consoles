@@ -86,6 +86,7 @@ async function remove(manufacturer: ManufacturerDto) {
           <td>{{ manufacturer.country }}</td>
           <td>{{ manufacturer.foundedYear }}</td>
           <td class="actions">
+            <RouterLink :to="`/consoles?manufacturerId=${manufacturer.id}`">Consoles</RouterLink>
             <RouterLink :to="`/manufacturers/${manufacturer.id}/edit`">Edit</RouterLink>
             <button
               type="button"

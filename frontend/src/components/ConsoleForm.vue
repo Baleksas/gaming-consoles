@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import FormField from './FormField.vue'
 import type { ConsoleRequest, ManufacturerDto } from '@/types/api'
@@ -33,9 +33,19 @@ function onSubmit() {
   })
 }
 
-function describedBy(field: string) {
-  return props.fieldErrors[field]?.length ? `${field}-error` : undefined
+function describedBy(field: string, hintId?: string) {
+  const ids = [hintId, props.fieldErrors[field]?.length ? `${field}-error` : undefined]
+  return ids.filter(Boolean).join(' ') || undefined
 }
+
+// Large counts are hard to check as raw digits, so echo the value with separators.
+// Display only (browser locale, like the list); the input keeps the exact integer.
+const unitsFormat = new Intl.NumberFormat()
+const unitsSoldHint = computed(() =>
+  typeof values.unitsSold === 'number' && Number.isFinite(values.unitsSold)
+    ? unitsFormat.format(values.unitsSold)
+    : null,
+)
 </script>
 
 <template>
@@ -93,8 +103,9 @@ function describedBy(field: string) {
         min="0"
         step="1"
         :aria-invalid="!!fieldErrors.unitsSold"
-        :aria-describedby="describedBy('unitsSold')"
+        :aria-describedby="describedBy('unitsSold', unitsSoldHint ? 'unitsSold-hint' : undefined)"
       />
+      <p v-if="unitsSoldHint" id="unitsSold-hint" class="field-hint">{{ unitsSoldHint }}</p>
     </FormField>
 
     <div class="form-actions">

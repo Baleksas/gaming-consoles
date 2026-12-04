@@ -64,6 +64,16 @@ describe('ConsoleForm', () => {
     expect(select.validity.valueMissing).toBe(true)
   })
 
+  it('echoes units sold with separators so large numbers are easy to check', async () => {
+    const wrapper = mountForm()
+    expect(wrapper.find('#unitsSold-hint').exists()).toBe(false)
+
+    await wrapper.find('#unitsSold').setValue('30750000')
+
+    expect(wrapper.get('#unitsSold-hint').text()).toBe('30,750,000')
+    expect(wrapper.get('#unitsSold').attributes('aria-describedby')).toBe('unitsSold-hint')
+  })
+
   it('emits the entered values with numbers parsed', async () => {
     const wrapper = mountForm()
 

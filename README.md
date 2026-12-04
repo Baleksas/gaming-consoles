@@ -26,7 +26,8 @@ map of manufacturer headquarters.
   relevant form field, or above the form for conflicts such as a duplicate name. A short
   message confirms each save or delete.
 - Server-side search and sorting on both lists, plus a manufacturer filter for consoles.
-  The list state lives in the URL, so refresh, back and shared links keep it.
+  Manufacturers link to their consoles. The list state lives in the URL, so refresh, back
+  and shared links keep it.
 - A map of manufacturer headquarters (Leaflet + OpenStreetMap). Each popup shows the
   console count and links to that manufacturer's consoles.
 - Seed data: Nintendo, Sega, Sony, Atari; NES, SNES, Mega Drive, Dreamcast, PlayStation,
@@ -170,6 +171,9 @@ In rough priority order:
    type-check and tests on every push.
 5. **Full-stack containerisation:** API and built UI in `docker compose` for a
    one-command run.
+6. **Nice to have (UI):** pick HQ coordinates by clicking the map instead of typing them;
+   cluster nearby map markers (Sega and Sony overlap at world zoom); an in-app delete
+   dialog instead of the browser's `confirm`; a close button on the success message.
 
 ## How I used AI
 

@@ -45,6 +45,7 @@ every interaction.
 | Slice 7 | Map endpoint with console counts, Leaflet map page | Asked why the projection count was recommended before choosing it; committed (`d6ebcfc`) |
 | Slice 8 | README, fresh-clone run-through against an empty database | Reviewed and committed (`2cc1db5`) |
 | Final review | Reviewed the code against SOLID and scalability; a fresh-context session walked the developer through the code | Chose which findings to fix and which to document (the rows marked "final review" below); committed (`e59680a`) |
+| Last touch | Reviewed the submission against the brief; proposed options for success messages; a short UX review | Prioritised presentation (README screenshots, code tour), chose the shared-notice option, kept two of six UX ideas and moved the rest to next steps; committed (`9152977` and the `feat(ui)` commit after it) |
 
 ## Corrections and redirections
 
@@ -93,6 +94,6 @@ every interaction.
 - **Fresh clone:** before submitting, the AI cloned the repo into an empty folder with an
   empty database and followed only the README steps; everything ran and all tests passed.
   I then ran the app on my machine and tested it end to end.
-- **Final state:** 38 API integration tests and 47 frontend tests pass, plus lint and
+- **Final state:** 38 API integration tests and 49 frontend tests pass, plus lint and
   type-check. The tests added for the filter and routing fixes were checked to fail before
   the fix.

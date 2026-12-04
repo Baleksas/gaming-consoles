@@ -185,6 +185,12 @@ fieldset {
   font-size: 0.9rem;
 }
 
+.field-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

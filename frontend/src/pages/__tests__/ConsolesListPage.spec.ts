@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterLink, RouterView } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/http'
 import type { ConsoleDto, ConsoleListQuery, ManufacturerDto } from '@/types/api'
@@ -83,5 +83,15 @@ describe('ConsolesListPage', () => {
     expect(deleteConsoleMock).toHaveBeenCalledWith(1)
     expect(wrapper.find('table').exists()).toBe(false)
     expect(useNotice().notice.value).toBe('Deleted NES.')
+  })
+
+  it('links each manufacturer to this list filtered by it, keeping the search and sort', async () => {
+    const wrapper = await mountAt('/consoles?search=n&sort=releaseYear')
+
+    const link = wrapper.get('tbody').findComponent(RouterLink)
+
+    expect(link.props('to')).toEqual({
+      query: { search: 'n', sort: 'releaseYear', manufacturerId: '1' },
+    })
   })
 })
