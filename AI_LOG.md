@@ -26,7 +26,8 @@ every interaction.
   Where this log says "developer review", it means this review: mine, done with Copilot
   CLI as a challenger.
 - **Claude in a separate fresh-context session:** a second code review without the
-  earlier conversation.
+  earlier conversation, and a quiz on the code: it picked the places that carry the key
+  decisions, and I was prompted to explain each one and why it was made.
 
 ## Contributions
 

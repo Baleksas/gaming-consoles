@@ -179,8 +179,14 @@ might become a bottleneck. I kept a decision journal ([DECISIONS.md](DECISIONS.m
 went, both to reflect on my choices and to revisit them as the code evolved.
 
 I used GitHub Copilot CLI for coding questions and for reviews, where I asked it to
-challenge the code rather than confirm it. I also used a separate Claude model, without the earlier conversation, to review
-the code and reduce anchoring; I checked its findings against the requirements and code.
+challenge the code rather than confirm it. I also used a separate Claude session, without
+the earlier conversation, to review the code and reduce anchoring; I checked its findings
+against the requirements and code.
+
+In that session I also had Claude quiz me on the codebase. It found the parts of the code
+that carry the key decisions, and I had to explain each one and why it was made. This
+checked that I understood the code I was submitting and that it still matched what I
+had agreed to.
 
 I worked in small vertical slices, reviewing each before moving on. In larger projects,
 those slices go on a feature branch for one feature PR: slice reviews catch local
