@@ -3,16 +3,18 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/http'
 import type { ConsoleDto, ConsoleListQuery, ManufacturerDto } from '@/types/api'
+import { useNotice } from '@/composables/useNotice'
 import ConsolesListPage from '../ConsolesListPage.vue'
 
-const { getConsolesMock, getManufacturersMock } = vi.hoisted(() => ({
+const { getConsolesMock, deleteConsoleMock, getManufacturersMock } = vi.hoisted(() => ({
   getConsolesMock: vi.fn<(query: ConsoleListQuery) => Promise<ConsoleDto[]>>(),
+  deleteConsoleMock: vi.fn<(id: number) => Promise<void>>(),
   getManufacturersMock: vi.fn<() => Promise<ManufacturerDto[]>>(),
 }))
 
 vi.mock('@/api/consoles', () => ({
   getConsoles: getConsolesMock,
-  deleteConsole: vi.fn<(id: number) => Promise<void>>(),
+  deleteConsole: deleteConsoleMock,
 }))
 vi.mock('@/api/manufacturers', () => ({ getManufacturers: getManufacturersMock }))
 
@@ -41,6 +43,8 @@ describe('ConsolesListPage', () => {
   beforeEach(() => {
     getConsolesMock.mockReset().mockResolvedValue([nes])
     getManufacturersMock.mockReset().mockResolvedValue([])
+    deleteConsoleMock.mockReset().mockResolvedValue()
+    useNotice().clearNotice()
   })
 
   it('sends an invalid manufacturerId to the API and shows its 400 instead of an unfiltered list', async () => {
@@ -67,5 +71,17 @@ describe('ConsolesListPage', () => {
     expect(wrapper.get('#manufacturerFilter').attributes('aria-describedby')).toBe(
       'manufacturerFilter-error',
     )
+  })
+
+  it('removes a deleted console and confirms it in the notice', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const wrapper = await mountAt('/consoles')
+
+    await wrapper.get('button.danger').trigger('click')
+    await flushPromises()
+
+    expect(deleteConsoleMock).toHaveBeenCalledWith(1)
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(useNotice().notice.value).toBe('Deleted NES.')
   })
 })

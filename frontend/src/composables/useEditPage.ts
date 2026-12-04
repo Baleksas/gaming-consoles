@@ -1,6 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toFormErrors, type FormErrors } from '@/api/http'
+import { useNotice } from './useNotice'
 
 interface EditPageOptions<TRequest> {
   // Getter for the route id; undefined means "create".
@@ -15,8 +16,11 @@ interface EditPageOptions<TRequest> {
 
 // Shared load/save state for pages that create and edit one resource.
 // Watches the id because Vue Router reuses the page component when only the param changes.
-export function useEditPage<TRequest>(options: EditPageOptions<TRequest>) {
+export function useEditPage<TRequest extends { name: string }>(
+  options: EditPageOptions<TRequest>,
+) {
   const router = useRouter()
+  const { showNotice } = useNotice()
 
   const initialValues = ref(null) as Ref<TRequest | null>
   const loadError = ref<string | null>(null)
@@ -61,6 +65,8 @@ export function useEditPage<TRequest>(options: EditPageOptions<TRequest>) {
         await options.update(id, values)
       }
       await router.push(options.listPath)
+      // After navigating: the router clears the notice when a navigation starts.
+      showNotice(`${id === undefined ? 'Created' : 'Saved'} ${values.name.trim()}.`)
     } catch (e) {
       errors.value = toFormErrors(e, options.fields)
     } finally {

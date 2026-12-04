@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useNotice } from '@/composables/useNotice'
 import ConsoleEditPage from '@/pages/ConsoleEditPage.vue'
 import ConsolesListPage from '@/pages/ConsolesListPage.vue'
 import ManufacturerEditPage from '@/pages/ManufacturerEditPage.vue'
@@ -30,6 +31,13 @@ const router = createRouter({
     // Anything unmatched, e.g. /consoles/abc, instead of a blank page.
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundPage },
   ],
+})
+
+// A notice describes the last action; any navigation (including a search) moves past it.
+// Cleared before navigating, so a page can show a new one once its own navigation is done.
+const { clearNotice } = useNotice()
+router.beforeEach(() => {
+  clearNotice()
 })
 
 export default router

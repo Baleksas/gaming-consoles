@@ -23,7 +23,8 @@ map of manufacturer headquarters.
 
 - Manufacturers and consoles: list, create, edit, delete, with validation and business
   rules enforced by the API (see [Domain rules](#domain-rules)). Errors show next to the
-  relevant form field, or above the form for conflicts such as a duplicate name.
+  relevant form field, or above the form for conflicts such as a duplicate name. A short
+  message confirms each save or delete.
 - Server-side search and sorting on both lists, plus a manufacturer filter for consoles.
   The list state lives in the URL, so refresh, back and shared links keep it.
 - A map of manufacturer headquarters (Leaflet + OpenStreetMap). Each popup shows the

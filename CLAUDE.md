@@ -91,6 +91,8 @@ both a DTO and the DB are deliberate defence in depth; don't remove one.
 - Create/edit pages use `useEditPage` (`composables/`) for the route-id watch, load, save
   and error state; the page supplies `empty`, `load` (DTO → request mapping) and the API
   calls.
+- Success messages go through `useNotice`, shown once in `App.vue`. The router clears the
+  notice when a navigation starts, so show it after navigating, not before.
 - Browser validation uses HTML attributes only, mirroring the API's static limits.
   Business rules are not duplicated in TypeScript.
 - Hand-written DTO types in `types/api.ts`; no client generation, Pinia or UI library.

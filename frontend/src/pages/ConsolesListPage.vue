@@ -6,6 +6,7 @@ import { toFormErrors } from '@/api/http'
 import { getManufacturers } from '@/api/manufacturers'
 import SortableHeader from '@/components/SortableHeader.vue'
 import { firstQueryValue, useListQuery } from '@/composables/useListQuery'
+import { useNotice } from '@/composables/useNotice'
 import type { ConsoleDto, ManufacturerDto, SortDirection } from '@/types/api'
 
 // Display only: the form keeps the exact integer. Uses the browser's locale for separators.
@@ -42,6 +43,7 @@ onMounted(async () => {
   }
 })
 
+const { showNotice, clearNotice } = useNotice()
 const actionError = ref<string | null>(null)
 const deletingId = ref<number | null>(null)
 
@@ -49,10 +51,12 @@ async function remove(item: ConsoleDto) {
   if (!window.confirm(`Delete ${item.name}? This cannot be undone.`)) return
 
   actionError.value = null
+  clearNotice()
   deletingId.value = item.id
   try {
     await deleteConsole(item.id)
     consoles.value = consoles.value.filter((c) => c.id !== item.id)
+    showNotice(`Deleted ${item.name}.`)
   } catch (e) {
     actionError.value = `Could not delete ${item.name}: ${e instanceof Error ? e.message : 'Unexpected error'}`
   } finally {

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import { deleteManufacturer, getManufacturers } from '@/api/manufacturers'
 import SortableHeader from '@/components/SortableHeader.vue'
 import { firstQueryValue, useListQuery } from '@/composables/useListQuery'
+import { useNotice } from '@/composables/useNotice'
 import type { ManufacturerDto, SortDirection } from '@/types/api'
 
 const SEARCH_MAX_LENGTH = 100
@@ -25,6 +26,7 @@ const {
   }),
 )
 
+const { showNotice, clearNotice } = useNotice()
 const actionError = ref<string | null>(null)
 const deletingId = ref<number | null>(null)
 
@@ -32,10 +34,12 @@ async function remove(manufacturer: ManufacturerDto) {
   if (!window.confirm(`Delete ${manufacturer.name}? This cannot be undone.`)) return
 
   actionError.value = null
+  clearNotice()
   deletingId.value = manufacturer.id
   try {
     await deleteManufacturer(manufacturer.id)
     manufacturers.value = manufacturers.value.filter((m) => m.id !== manufacturer.id)
+    showNotice(`Deleted ${manufacturer.name}.`)
   } catch (e) {
     actionError.value = `Could not delete ${manufacturer.name}: ${e instanceof Error ? e.message : 'Unexpected error'}`
   } finally {

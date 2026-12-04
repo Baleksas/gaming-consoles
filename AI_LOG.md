@@ -93,6 +93,6 @@ every interaction.
 - **Fresh clone:** before submitting, the AI cloned the repo into an empty folder with an
   empty database and followed only the README steps; everything ran and all tests passed.
   I then ran the app on my machine and tested it end to end.
-- **Final state:** 38 API integration tests and 45 frontend tests pass, plus lint and
+- **Final state:** 38 API integration tests and 47 frontend tests pass, plus lint and
   type-check. The tests added for the filter and routing fixes were checked to fail before
   the fix.

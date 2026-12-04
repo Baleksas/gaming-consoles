@@ -1,9 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/http'
 import { useEditPage } from '../useEditPage'
+import { useNotice } from '../useNotice'
 
 interface Values {
   name: string
@@ -16,6 +17,10 @@ function setup(
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }],
+  })
+  // Same guard as the app router, so the notice must be shown after navigating, not before.
+  router.beforeEach(() => {
+    useNotice().clearNotice()
   })
   const options = {
     id: () => id,
@@ -42,6 +47,9 @@ function setup(
 }
 
 describe('useEditPage', () => {
+  const { notice, clearNotice } = useNotice()
+  beforeEach(() => clearNotice())
+
   it('starts from empty values when creating, and creates on save', async () => {
     const { page, options, router } = setup(undefined)
     expect(page.initialValues.value).toEqual({ name: '' })
@@ -51,6 +59,7 @@ describe('useEditPage', () => {
     expect(options.create).toHaveBeenCalledWith({ name: 'New' })
     expect(options.update).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/items')
+    expect(notice.value).toBe('Created New.')
   })
 
   it('loads values when editing, and updates the same id on save', async () => {
@@ -61,6 +70,7 @@ describe('useEditPage', () => {
     await page.save({ name: 'Changed' })
 
     expect(options.update).toHaveBeenCalledWith(7, { name: 'Changed' })
+    expect(notice.value).toBe('Saved Changed.')
   })
 
   it('keeps the user on the page with field errors when saving fails', async () => {
@@ -76,6 +86,7 @@ describe('useEditPage', () => {
     expect(page.errors.value).toEqual({ fields: { name: ['Name is required.'] }, general: null })
     expect(page.submitting.value).toBe(false)
     expect(router.currentRoute.value.path).not.toBe('/items')
+    expect(notice.value).toBeNull()
   })
 
   it('reports a load failure', async () => {

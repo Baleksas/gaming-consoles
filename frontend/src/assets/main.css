@@ -4,6 +4,7 @@
   color-scheme: light dark;
   --accent: #3b6fd8;
   --danger: #c62828;
+  --success: #2e7d32;
   --border: #8884;
 }
 
@@ -165,6 +166,13 @@ fieldset {
   display: flex;
   gap: 1rem;
   align-items: center;
+}
+
+.notice {
+  margin: 1rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--success);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
 }
 
 .error,
